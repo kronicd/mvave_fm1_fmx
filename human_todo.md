@@ -40,6 +40,69 @@ The board is placed (and hand-edited) and routed. How it was routed, and how not
       fast dips during card writes, solder a 100 nF 0603 there by hand: the spare is **C36**, fitted on the expansion
       breakout and connected to nothing (C14663); lift it off and move it.
 
+## Measurements on the bare FM-1 (no FMX board needed)
+
+Do these first: they need only the FM-1, calipers, a multimeter and some resistors, and they settle two open
+questions before ordering (J12-7's supply, and the neck and head's fit). The annotated photo
+[`docs/fm1-board/j12/measure-neck-and-head.png`](docs/fm1-board/j12/measure-neck-and-head.png) shows where to take the
+mechanical measurements (N1 to N4, H1 to H3). Record each value here or in
+[`docs/fm1-board/j12/MEASUREMENTS.md`](docs/fm1-board/j12/MEASUREMENTS.md). Later, section 2 repeats the power test with the board fitted.
+
+### J12-7 load test (no m-card: a resistor stands in for the load)
+
+The board may draw about 160 mA from J12-7 (FMX 25-50 mA, the card 30-100 mA, more while writing). The AC7911's
+internal LDO is probably good for about 100 mA of outside load (`DESIGN.md`, "Power"). Use a 10-pin 0.5 mm FFC breakout
+if you can: probing the J12 socket legs risks shorting pin 7 to the unprobed pins 6 and 8. Ground is pin 1 or 10.
+
+- [ ] Fully charged battery, stock firmware, screen on. Measure J12-7 to ground with no load, steady and while sound
+      plays (docs say 3.2 V by M-VAVE's code, 3.5 V by a probe).
+- [ ] Put a resistor between J12-7 and ground for a few seconds at a time, smallest load first: 100 Ω (about 32 mA,
+      1/4 W), 47 Ω (68 mA, 1/2 W), 33 Ω (97 mA, 1 W), 22 Ω (145 mA, 1 W). For each: the voltage at J12-7, and any screen,
+      audio or key glitch or reset. Stop and remove the load if J12-7 falls below about 3.0 V. A scope on J12-7 shows dips
+      and ripple the meter misses.
+- [ ] Pass: J12-7 stays above about 3.16 V at the load the board will draw (the board's rail is about 0.02 V lower after
+      FB1 and Q3; the RP2354 needs 3.135 V). If it sags more than that at 47 Ω, cut JP1 and feed TP4 from an LDO off
+      the battery.
+- [x] Results (2026-12-27, full battery, resistors only; the probe point, J12-7 or U2-16 / U2-8, wasn't noted): idle
+      3.397 V, playing 3.397 V, 38 ohm (about 89 mA) 3.396 V, 38 || 110 = 28.5 ohm (about 119 mA) 3.396 V: a 1 mV drop,
+      so the rail is stiff (about 0.01 ohm), no screen or audio glitches. An earlier 3.34 V at 38 ohm was a bad
+      contact. That is a pass with about 0.23 V of headroom over 3.16 V. The 15 ohm (about 226 mA) was not tried.
+      U2 is a 74HC595 (pin 16 VCC, pin 8 GND: the m-card's own power tap, `docs/fm1-board/j12/j12-wiring-points.png`); its
+      continuity to J12-7 / GND was not recorded.
+- [ ] Repeat at a low battery: the internal regulator can't hold 3.2 V as the cell falls toward it. Plan: charge
+      briefly, unplug USB-C, play loud with the meter filmed on the rail, apply the 28.5 ohm load for a second or two a
+      few times, and note the last reading before the FM-1 shuts off.
+- [ ] The FM-1's total battery current while playing, with and without the resistor (the only figure so far is about
+      200 mA while playing).
+
+### J12 pins 6, 8 and 9
+
+- [ ] Toggle PA2 from firmware and watch each pin with a meter or scope (`docs/FINDINGS.md`, section 5, question 1). Also
+      scope J12-2 to -5 at the FM-1's real clocks (card path about 12 MHz, LCD 30-60 MHz).
+
+### Neck and head fit
+
+`NECK_W` and the head outline are estimated from a photo. The annotated photo
+[`docs/fm1-board/j12/measure-neck-and-head.png`](docs/fm1-board/j12/measure-neck-and-head.png) shows where to measure, by
+eye only: take every value with calipers on the board, from its left and bottom edges (the PCB's own edge, not the
+case). The FMX outline: the neck's right edge at 102.8 mm across (up to 72 mm), the head from 82.4 to 96.8 mm across and
+51.5 to 76.7 mm up (`layout_pcb.py`).
+
+- [x] **N1**: left edge to the left side of the small parts C52 / R25 (just right of the speaker plug, under the R97
+      label): **96.2 mm**. They sit under the new strip (96.76 to 102.76 mm); see H3.
+- [x] **N1b**: left edge to the right side of the same parts: **101.35 mm**.
+- [x] **N2**: left edge to the right side of the 10 V electrolytic cap: **83.69 mm** as found, which put the head's
+      corner (82.4 mm) over the cap. Optimist's head is the same outline and fits, so the cap was bent over to
+      **82.36 mm**: 0.04 mm clear, no margin. Decided: it fits, no notch. Check with the tray print.
+- [x] **N3**: bottom edge to the cap's top end: **70.44 mm**.
+- [x] **N4**: left edge to the left side of the USB-C socket: **103.92 mm**; the neck's edge is at 102.76 mm, 1.16 mm clear.
+- [x] **H1, H2, H3**: height above the PCB of the cap, the speaker plug and C52 / R25: **H1 5.3 mm, H2 4.28 mm, H3 0.64 mm**.
+      H1 and H2 are beside the board, not under it. **H3 is open**: the strip passes over C52 / R25 with 0.16 mm to spare
+      at the 0.8 mm hover. Decide: keep it (Kapton over the underside's exposed copper there, and no tray floor, or a
+      pocket, under the strip), or narrow `NECK_W`.
+- [ ] Then change `NECK_W` / `NECK_TOP` / the head in `layout_pcb.py` if needed and re-run `fab.sh`.
+- [ ] Boot timing: how long the FM-1 takes from power-on to its first SD access (the RP2354 needs 2-8 ms to answer).
+
 ## 2. Check it against the real thing
 
 - [ ] **Power events** (`sim/power_events.sh` has the simulated numbers; these two are what it had to assume): scope C12

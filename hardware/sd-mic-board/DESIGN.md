@@ -219,6 +219,24 @@ of about 60–80 mA (47–56 Ω, for what this board adds to an m-card) from J12
 stays above 3.135 V (the RP2354's minimum on VREG_AVDD, VREG_VIN here and USB_OTP_VDD, USB or not), there's headroom.
 Judge it at the board's rail, C3 / C12, not J12-7: Q3 and FB1 take about 20 mV more, so J12-7 needs to be about 3.16 V.
 
+**Without an m-card** (2026-12-27): a resistor stands in for the whole load. Put a 10-pin FFC breakout between the
+screen's cable and J12 so the screen keeps running (J12-7 also feeds the LCD, and its neighbours 6 and 8 are unprobed
+signals, so don't probe the socket's legs). With a full battery and stock firmware, read J12-7 to GND with no load
+(steady, and while sound plays), then connect a resistor from J12-7 to GND for a few seconds at a time, smallest load
+first: 100 ohm (about 32 mA, 1/4 W), 47 ohm (68 mA, 1/2 W), 33 ohm (97 mA, 1 W), 22 ohm (145 mA, 1 W). Note the voltage
+and any screen, audio or key glitch or reset, and stop if J12-7 falls below about 3.0 V. Repeat at a low battery, since
+the internal regulator can't hold 3.2 V as the cell falls toward it. Pass: J12-7 stays above about 3.16 V at 47 ohm,
+ideally also at 33 ohm, with no glitches. A scope on J12-7 shows dips the meter misses. The FM-1's battery current with
+and without the load gives the real battery draw.
+
+**If J12-7 can't supply it:** cut JP1's bridge (a knife) and feed TP4 with 3.3 V from an LDO off the FM-1's battery,
+by a wire from the LDO to TP4. The LDO is an extra part, not on the board. Its input has to come from the battery, so
+something has to tap it: soldering to the battery connector's pads on the FM-1's mainboard (the one place FMX would
+touch the FM-1), or, cleaner, a Y-cable between the battery and its plug (an idea, not yet checked). The battery runs
+from about 4.2 V down to about 3.3 V empty, so use a low-dropout part (about 0.1 V): it holds the rail until the battery
+is nearly flat, and the RP2354 needs 3.135 V. Nothing in the layout changes; this is the only fallback planned for a
+failed J12-7 test.
+
 ## USB for programming
 
 The **USB tab** snaps off the panel. It has a USB-A plug made of the board's own edge (J4: four pads on a 12 mm

@@ -61,6 +61,31 @@ What is measured on a real FM-1 (calipers, the user, 2026-10-25) and what is sti
 | | J12: pin map (chip pins 29 to 32, 3.3 V, ground) | not measured yet: with a 10-pin breakout (on order) and a pin-finder firmware (to build, the user: once the breakout is here) |
 | | Where the card goes through the bottom wall: the card's left side from the left wall's INSIDE (pegs that close the case's bottom stand left and right of it) | 86 mm, then 84 (the user), then the socket centred on the board (the user): 81.7 mm (80.1 from the board's left edge) |
 
+## Measured: FMX's neck and head (2026-12-27)
+
+On the bare FM-1, with calipers, from the board's own left and bottom edges (the photo
+`measure-neck-and-head.png` shows where; its positions are by eye). FMX's outline: the neck's right edge at 102.76 mm
+across up to 72 mm, the head 82.4 to 96.76 across and 51.5 to 76.7 up (`layout_pcb.py`; the head is Optimist's).
+
+| | What | Value |
+|---|---|---|
+| N1 | Left edge to the left side of C52 / R25 (right of the speaker plug) | 96.2 mm |
+| N1b | Left edge to their right side | 101.35 mm |
+| N2 | Left edge to the right side of the 10 V electrolytic cap | 83.69 mm as found; **82.36 mm** after bending the cap over (the head's edge is 82.4) |
+| N3 | Bottom edge to the cap's top end | 70.44 mm |
+| N4 | Left edge to the left side of the USB-C socket | 103.92 mm |
+| H1 | Height of the cap | 5.3 mm |
+| H2 | Height of the white speaker plug | 4.28 mm |
+| H3 | Height of C52 / R25 | 0.64 mm |
+
+- The head's top-left corner would have been over the cap (N2 83.69 > 82.4). Optimist's head is the same outline and fits
+  in a photo of an installed board, with the cap just left of the edge. The cap was bent over to 82.36 mm: 0.04 mm clear,
+  no margin. Decided: it fits, no notch and no layout change. Check with the tray print.
+- The 6 mm wider neck (Optimist has no such strip) passes over C52 / R25 (96.2 to 101.35 mm, inside 96.76 to 102.76):
+  0.64 mm tall under a 0.8 mm hover leaves 0.16 mm, if the board really hovers at 0.8 mm there (the tray's job). Open:
+  keep it (Kapton over the underside's exposed copper there, no tray floor or a pocket under the strip) or narrow `NECK_W`.
+- N4: the neck's edge clears the USB-C socket by 1.16 mm. H1 and H2 are beside the board, not under it.
+
 ## How the board uses them (v5: v4's lower part, plus a column and a head under the jacks)
 
 - The board spans 74.4 to 96.8 mm from the left edge (its tray's rail 0.6 mm clear of the battery, k; it ends 0.5 mm
