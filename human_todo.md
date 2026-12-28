@@ -70,9 +70,17 @@ if you can: probing the J12 socket legs risks shorting pin 7 to the unprobed pin
       U2 is a 74HC595 (pin 16 VCC, pin 8 GND: the m-card's own power tap, `docs/fm1-board/j12/j12-wiring-points.png`); its
       the readings were taken at U2-16 / U2-8, and both continuities measured about 0.05 ohm (U2-16 to J12-7, and the
       ground to J12's ground), so they stand for J12-7.
-- [ ] Repeat at a low battery: the internal regulator can't hold 3.2 V as the cell falls toward it. Plan: charge
-      briefly, unplug USB-C, play loud with the meter filmed on the rail, apply the 28.5 ohm load for a second or two a
-      few times, and note the last reading before the FM-1 shuts off.
+- [x] Low battery (2026-12-27, a full discharge playing at max volume, the rail read at U2-16): about 11 hours from a full
+      charge to the FM-1 shutting off, with the rail at **2.881 V**. Switching the FM-1 off and on brought it back. A
+      28.5 ohm load applied then took the rail to **2.5 V** and the FM-1 flicked off again: the regulator is in dropout at
+      the end, so the rail follows the battery and its source impedance is about 3.8 ohm (it was about 0.01 ohm when full).
+      The rail therefore falls below the RP2354's 3.135 V (VREG_AVDD, a datasheet minimum, not a cutoff) before the FM-1
+      stops. The window wasn't recorded; from a typical LiPo curve it's the last 5-10% of the charge, roughly 30-60
+      minutes (an estimate). Accepted: the board returns to an m-card on its own (the SEL pull-downs R33 / R35 and the
+      watchdog), so the FM-1 keeps its screen and card; only FMX's extras are at risk, and the PSRAM, the card and the
+      mic are below their minimum (2.7 V) near the end. Don't repeat the heavy load near empty (hard on the cell). A later
+      improvement, not for now: FM-1 firmware watches its battery and hands FMX back before the sag.
+      **Result: J12-7 can supply FMX (stiff to 119 mA at 3.397 V when charged), so JP1 stays bridged and no LDO.**
 - [ ] The FM-1's total battery current while playing, with and without the resistor (the only figure so far is about
       200 mA while playing).
 

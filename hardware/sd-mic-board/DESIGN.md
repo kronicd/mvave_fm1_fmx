@@ -234,6 +234,15 @@ so U2-16 and U2-8 can stand in for J12-7 and ground, which keeps the screen's ca
 (2026-12-27) U2-16 to J12-7 and U2's ground to J12's ground each measured about 0.05 ohm, and the load test was done there.
 Check both continuities on each unit first, and mind pin 15 beside pin 16.
 
+**Result on a real FM-1 (2026-12-27):** with a full battery J12-7 (read at U2-16) was 3.397 V idle and playing, and
+3.396 V with 38 ohm (about 89 mA) and 28.5 ohm (about 119 mA) from it: a 1 mV drop, so about 0.01 ohm, and 0.23 V over the
+3.16 V needed. It supplies this board. Over a full discharge (about 11 hours, playing loud) the rail was fine until the
+battery was nearly flat: the FM-1 shut off at a rail of 2.881 V, and a 28.5 ohm load there took it to 2.5 V (the regulator
+in dropout, about 3.8 ohm). So the rail is below the RP2354's 3.135 V (a minimum, not a cutoff) for the last 5-10% of
+the charge (an estimate, about 30-60 minutes; the window wasn't recorded), and the PSRAM and card are near or under their
+2.7 V. The board then falls back to an m-card (R33 / R35 and the watchdog), so the FM-1 keeps its screen and card. JP1
+stays bridged. What follows is the fallback if another unit does worse.
+
 **If J12-7 can't supply it:** cut JP1's bridge (a knife) and feed TP4 with 3.3 V from an LDO off the FM-1's battery,
 by a wire from the LDO to TP4. The LDO is an extra part, not on the board. Its input has to come from the battery, so
 something has to tap it: soldering to the battery connector's pads on the FM-1's mainboard (the one place FMX would
