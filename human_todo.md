@@ -12,8 +12,52 @@ The board is placed (and hand-edited) and routed. How it was routed, and how not
 - [x] DRC with the schematic check: no errors, nothing unconnected; 12 expected warnings (narrow copper between
       Raspberry Pi's paired vias, silk, J10's footprint without paste: `hardware/sd-mic-board/README.md`).
 - [x] Commit the routed board.
-- [ ] Look it over in KiCad: the tracks under U3's bottom edge round C16, and USB D+ / D- (they shouldn't run
-      along or under L1, the regulator's switching node; crossing it is fine).
+- [ ] Look it over in KiCad: two spots on `hardware/sd-mic-board/sd-mic-board.kicad_pcb`
+  - How to look
+    - Coordinates are KiCad's page mm (x right, y down), read from the saved board on 2026-12-27.
+    - U3 (the RP2354) is at (45.0, 86.0), L1 at (47.0, 78.8), C16 at (47.65, 91.3).
+    - Find a part with `Ctrl+F`, show one layer at a time (F.Cu, In1.Cu, In2.Cu, B.Cu), and highlight a track's net (backtick) to follow it.
+    - Use the Measure tool for distances.
+    - Both spots pass the DRC, so this is a judgement call, not a rule check.
+  - Spot 1: the tracks under U3's bottom edge, round C16
+    - What's there
+      - U3's bottom pins are at y 89.45: RUN (x 46.2), GPIO16 (46.6), GPIO17 (47.0), GPIO18 (47.4), and IOVDD (47.8, 3V3).
+      - They are only 0.4 mm apart, so the tracks fan out sideways.
+      - C16 is IOVDD's 100 nF cap, 1.9 mm below the pins at y 91.3. It is turned 180 degrees, so its GND pad is on the left (x 47.17) and its 3V3 pad on the right (x 48.13).
+    - Check
+      - The four tracks leave their pins cleanly and don't touch or cross each other or C16's pads.
+      - The tight points: GPIO17's track passes 0.12 mm from C16's GND pad (left side, x 46.7), and GPIO16's via at (48.75, 90.95) is 0.12 mm from C16's 3V3 pad. The board's minimum clearance is 0.127 mm, so both sit right at the limit. Measure them.
+      - C16's 3V3 side is fine: straight down from pin 30 (about 1.9 mm) with a via beside the pad at (48.07, 91.96).
+      - C16's GND side is the weaker one: a 0.3 mm track about 2.4 mm long down to y 93.7, and the nearest GND vias, (49.03, 91.96) and (44.37, 91.96), are 1.9 to 2.8 mm away. See where it really joins ground, and whether a nearer via fits.
+      - On B.Cu, RUN runs along y 91.44 under C16 (x 46.2 to 50.1). Check it clears C16's two vias at (48.07, 91.96) and (49.03, 91.96): about 0.2 mm now. A short on RUN would hang the chip.
+    - Fail if
+      - Any track touches a pad or via of another net.
+      - C16's 3V3 or ground path turns out to be long.
+  - Spot 2: USB D+ / D- next to L1 (the core regulator's inductor and switching node)
+    - The rule: keep D+ / D- from running along or under L1. Crossing it is fine. Raspberry Pi's guide only says the regulator's layout is critical. It doesn't say where USB must go, so this rule is ours.
+    - What's there
+      - USB_DM (pin 51) and USB_DP (pin 52) are on U3's top edge (y 82.55, x 45.8 and 45.4), right beside 1V1 (pin 50) and VREG_LX (pin 48).
+      - Both lines start beside the regulator and have to leave past L1 at (47.0, 78.8). Its pads are at x 46.3 (1V1) and 47.7 (VREG_LX).
+      - C10 and C11 are just below L1, and C12 and R15 to its right.
+      - VREG_LX has a copper pour at x 47 to 48, y 78 to 83 on F.Cu.
+    - What the saved board shows (check it on screen)
+      - D+ (net `Net-(U3-USB_DP)`, F.Cu)
+        - Climbs L1's left side at x 45.66, from y 79.1 to 77.9: about 0.25 mm from the inductor's left edge.
+        - Then runs right along L1's top at y 77.15, to x 47.63: about 0.85 mm above the body and the VREG_LX pour.
+      - D- (net `Net-(U3-USB_DM)`)
+        - Drops to B.Cu at about (44.84, 80.1).
+        - Runs diagonally, then along y 78.34 from x 46.6 to 48.85: directly under L1's body for about 2.2 mm. The In1.Cu ground plane and In2.Cu 3V3 plane are between it and L1.
+        - Returns to F.Cu at (49.64, 77.75).
+      - Both then go on to R12 / R13 and the USB tab's pads.
+    - So by that reading
+      - D+ runs along L1 and D- runs under it, which is what the rule says shouldn't happen.
+    - Check
+      - How close each line runs to L1's body and the VREG_LX pour, and for how many mm.
+      - Whether In1.Cu (GND) and In2.Cu (3V3) are solid under L1.
+      - Whether a route that keeps well clear exists. Both pads start about 1.6 mm from the LX pin, so some closeness can't be avoided.
+    - If it's too close
+      - Re-route D+ and D- away from L1. That is a layout change: then `fab.sh` and a fresh DRC.
+      - Or accept it. USB is only for programming, the console and UF2, and nothing in normal use needs it. A full-speed line is fairly tolerant, and the first board's USB enumeration test (section 3, last item) will show a problem. If it doesn't enumerate, look here first.
 - [x] **Fix the Q3 / Q4 ideal diode** (review and issue #2, 2026-12-15): it latched on and fed a switched-off FM-1
       through J12-7. Fixed with the USB tab's Q5 and R71 (DESIGN.md, "The Q3 / Q4 latch, and its fix");
       `sim/fm1_diode.sh` checks it. Plugging the tab in or out while the FM-1 runs dips the rail; it probably does not reset the RP2354 (DESIGN.md, sim/power_events.sh).
