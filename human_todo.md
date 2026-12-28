@@ -12,7 +12,7 @@ The board is placed (and hand-edited) and routed. How it was routed, and how not
 - [x] DRC with the schematic check: no errors, nothing unconnected; 12 expected warnings (narrow copper between
       Raspberry Pi's paired vias, silk, J10's footprint without paste: `hardware/sd-mic-board/README.md`).
 - [x] Commit the routed board.
-- [ ] Look it over in KiCad: two spots on `hardware/sd-mic-board/sd-mic-board.kicad_pcb`
+- [x] Look it over in KiCad: two spots on `hardware/sd-mic-board/sd-mic-board.kicad_pcb`
   - How to look
     - Coordinates are KiCad's page mm (x right, y down), read from the saved board on 2026-12-27.
     - U3 (the RP2354) is at (45.0, 86.0), L1 at (47.0, 78.8), C16 at (47.65, 91.3).
@@ -20,6 +20,7 @@ The board is placed (and hand-edited) and routed. How it was routed, and how not
     - Use the Measure tool for distances.
     - Both spots pass the DRC, so this is a judgement call, not a rule check.
   - Spot 1: the tracks under U3's bottom edge, round C16
+    - Result (2026-12-27): looked over in KiCad at C16: OK. The gaps measure as expected (about 0.12 to 0.15 mm), and nothing touches.
     - What's there
       - U3's bottom pins are at y 89.45: RUN (x 46.2), GPIO16 (46.6), GPIO17 (47.0), GPIO18 (47.4), and IOVDD (47.8, 3V3).
       - They are only 0.4 mm apart, so the tracks fan out sideways.
@@ -55,6 +56,11 @@ The board is placed (and hand-edited) and routed. How it was routed, and how not
       - How close each line runs to L1's body and the VREG_LX pour, and for how many mm.
       - Whether In1.Cu (GND) and In2.Cu (3V3) are solid under L1.
       - Whether a route that keeps well clear exists. Both pads start about 1.6 mm from the LX pin, so some closeness can't be avoided.
+    - Result (2026-12-29)
+      - Looked at in KiCad: D- was under L1's body on B.Cu, so it was re-routed by hand.
+      - D- now climbs L1's left side on B.Cu (x 45.7, about 0.22 mm from the body) and runs along its top (y 77.46, about 0.47 mm above it). D+ still runs on F.Cu along the left side and the top (y 77.15).
+      - So nothing runs under L1 any more, but both lines still run along it at 0.2 to 0.5 mm, as a pair. Accepted: USB is only for programming, and the first board's enumeration test is the check.
+      - Zones refilled and saved; DRC 0 errors, 0 unconnected, the same 13 warnings; `fab.sh` passes (fab files regenerated).
     - If it's too close
       - Re-route D+ and D- away from L1. That is a layout change: then `fab.sh` and a fresh DRC.
       - Or accept it. USB is only for programming, the console and UF2, and nothing in normal use needs it. A full-speed line is fairly tolerant, and the first board's USB enumeration test (section 3, last item) will show a problem. If it doesn't enumerate, look here first.
