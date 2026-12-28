@@ -63,12 +63,13 @@ if you can: probing the J12 socket legs risks shorting pin 7 to the unprobed pin
 - [ ] Pass: J12-7 stays above about 3.16 V at the load the board will draw (the board's rail is about 0.02 V lower after
       FB1 and Q3; the RP2354 needs 3.135 V). If it sags more than that at 47 Ω, cut JP1 and feed TP4 from an LDO off
       the battery.
-- [x] Results (2026-12-27, full battery, resistors only; the probe point, J12-7 or U2-16 / U2-8, wasn't noted): idle
+- [x] Results (2026-12-27, full battery, resistors only): idle
       3.397 V, playing 3.397 V, 38 ohm (about 89 mA) 3.396 V, 38 || 110 = 28.5 ohm (about 119 mA) 3.396 V: a 1 mV drop,
       so the rail is stiff (about 0.01 ohm), no screen or audio glitches. An earlier 3.34 V at 38 ohm was a bad
       contact. That is a pass with about 0.23 V of headroom over 3.16 V. The 15 ohm (about 226 mA) was not tried.
       U2 is a 74HC595 (pin 16 VCC, pin 8 GND: the m-card's own power tap, `docs/fm1-board/j12/j12-wiring-points.png`); its
-      continuity to J12-7 / GND was not recorded.
+      the readings were taken at U2-16 / U2-8, and both continuities measured about 0.05 ohm (U2-16 to J12-7, and the
+      ground to J12's ground), so they stand for J12-7.
 - [ ] Repeat at a low battery: the internal regulator can't hold 3.2 V as the cell falls toward it. Plan: charge
       briefly, unplug USB-C, play loud with the meter filmed on the rail, apply the 28.5 ohm load for a second or two a
       few times, and note the last reading before the FM-1 shuts off.

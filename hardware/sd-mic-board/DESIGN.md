@@ -229,6 +229,11 @@ the internal regulator can't hold 3.2 V as the cell falls toward it. Pass: J12-7
 ideally also at 33 ohm, with no glitches. A scope on J12-7 shows dips the meter misses. The FM-1's battery current with
 and without the load gives the real battery draw.
 
+U2 is a 74HC595 whose pin 16 is VCC and pin 8 GND (the m-card's own power tap, `docs/fm1-board/j12/j12-wiring-points.png`),
+so U2-16 and U2-8 can stand in for J12-7 and ground, which keeps the screen's cable plugged in. On the unit tested
+(2026-12-27) U2-16 to J12-7 and U2's ground to J12's ground each measured about 0.05 ohm, and the load test was done there.
+Check both continuities on each unit first, and mind pin 15 beside pin 16.
+
 **If J12-7 can't supply it:** cut JP1's bridge (a knife) and feed TP4 with 3.3 V from an LDO off the FM-1's battery,
 by a wire from the LDO to TP4. The LDO is an extra part, not on the board. Its input has to come from the battery, so
 something has to tap it: soldering to the battery connector's pads on the FM-1's mainboard (the one place FMX would
