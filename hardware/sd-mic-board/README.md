@@ -159,11 +159,26 @@ Order settings: **4 layers, 1.6 mm, LeadFree HASL, Economic assembly, top side.*
 assembly. Before you pay, check the assembly preview, especially L1's polarity dot, D1's cathode and U6's pin 1.
 The full checklist is in [`human_todo.md`](../../human_todo.md), section 3.
 
-To check part prices and stock for 5 boards:
+To check part prices and stock for 5 boards (run it from the repo root, and again just before you order: stock changes
+by the hour):
 
 ```sh
 python3 hardware/tools/jlcpcb_tool/jlc_lookup.py --cost hardware/sd-mic-board/bom.csv 5
 ```
+
+- The `5` is the number of boards.
+- It lists each part's LCSC code, whether it's Basic, Preferred or Extended, the quantity per board, the stock and the
+  unit price, then the parts cost per board and the Extended feeder fees.
+- It flags any part that's short of stock for the run (JLCPCB also orders a few extras), and any part Economic assembly
+  can't place.
+- For one part, with its pre-order terms and any idle parts other customers have listed:
+
+  ```sh
+  python3 hardware/tools/jlcpcb_tool/jlc_lookup.py --code C2673120
+  ```
+
+`hardware/sd-mic-board/bom.csv` is the source BOM. The copy JLCPCB takes is `hardware/sd-mic-board/fab/bom.csv`, which
+`fab.sh` regenerates. More options: [`hardware/tools/jlcpcb_tool/README.md`](../tools/jlcpcb_tool/README.md).
 
 ## What's on the panel
 

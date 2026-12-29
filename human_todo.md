@@ -226,6 +226,12 @@ case). The FMX outline: the neck's right edge at 102.8 mm across (up to 72 mm), 
       review (2026-12-17; L1 had 3 then). Decided (2026-12-17): no substitute, J3 stays. Wait
       for it to come back, or pre-order it on its part page (minimum 63, about $0.14 each, into My Parts Lib; no
       extra fee, but it must arrive before the board order). L1 the same way (above).
+- [ ] **U8, U9** (TMUX1574RSVR, C2673120): **0 in stock** at JLCPCB on 2026-12-29 (9 on 2026-12-27, then 10, then 0:
+      it comes and goes). 5 boards need 10. Idle parts: none listed. Options, in order:
+  1. Pre-order it on its part page (minimum 6, about $1.55 each, into My Parts Lib; it must arrive before the board
+     order, allow a week or more). Buy at least 10 for 5 boards; 12 leaves a spare (about $19).
+  2. Wait for a restock, and recheck at order time (`jlc_lookup.py --code C2673120`).
+  3. Don't hand-solder it (a small leadless part, on every board) and don't swap it (that changes the schematic and layout).
 - [ ] Make the files: `hardware/tools/fab.sh hardware/sd-mic-board` (Gerber zip, `bom.csv`, `cpl.csv` in
       `hardware/sd-mic-board/fab/`; it runs every check first). Commit them: the pre-push hook (`git config
       core.hooksPath .githooks` once per clone) refuses a push whose fab files are stale.
