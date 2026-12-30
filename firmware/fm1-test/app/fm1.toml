@@ -1,0 +1,11 @@
+# The FMX test firmware's build settings (fm1-base's tools/build.py; firmware/fm1-test/build.sh runs it)
+name = "FMXTEST"               # APP_NAME is in app.h; this names the build's files
+id_prefix = "FM-1_77"          # package identity: dev builds FM-1_7700 (digits only; none of fm1-base's examples use 77)
+usb_manufacturer = "FMX"
+usb_product = "FMX TEST FM-1"
+sd = true                      # the card on the FM-1's side (m-card mode) and FatFs, for the hand-over test
+usb_audio_in = false           # (no sound)
+usb_audio_out = false
+include = ["../../common"]     # fmx_client.c, fmx_proto.h (firmware/common)
+device_include = ["inc"]       # <string.h> for fmx_client.c (the toolchain has no libc headers)
+words = "words.tsv"

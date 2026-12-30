@@ -1,0 +1,16 @@
+# The FMX test firmware in fm1-base's host simulator, which has no addon: the start's knock goes unanswered, and each
+# test that needs the addon says so and fails, without hanging.
+#   firmware/fm1-test/build.sh --host
+#   firmware/fm1-test/app/build/host/fmxtest_host firmware/fm1-test/app/tests/host.txt firmware/fm1-test/app/build/host
+wait 600
+expect fmx_found 0
+expect fmx_ran 1
+shot start.png
+tap PLAY
+wait 50
+expect fmx_found 0
+expect fmx_ran 2
+tap OCT+
+tap PLAY
+wait 50
+expect fmx_ran 3
