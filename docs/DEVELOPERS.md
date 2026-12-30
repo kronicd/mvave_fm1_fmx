@@ -38,8 +38,8 @@ The board's firmware is in [`firmware/addon/`](../firmware/addon/README.md). It 
 the mic, the screen, an SD card driver with FatFs, the PSRAM driver, and USB (console, drive and picotool reset).
 
 ```sh
-git clone --recursive https://github.com/kronicd/mvave_fm1_m_chip.git
-cd mvave_fm1_m_chip
+git clone --recursive https://github.com/kronicd/mvave_fm1_fmx.git
+cd mvave_fm1_fmx
 sh .toolchain/fetch.sh             # once: Arm GCC, the Pico SDK, picotool, ... into .toolchain/ (macOS or Linux, x86_64)
 firmware/addon/build.sh            # -> firmware/addon/build/fmx_addon.uf2
 firmware/addon/build.sh pico2      # the same for a Pico 2 wired up for bring-up (no PSRAM)

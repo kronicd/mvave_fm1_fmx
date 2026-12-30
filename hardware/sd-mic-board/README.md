@@ -12,8 +12,8 @@ Commands below run from the repo's top folder.
 ## Setting up
 
 ```sh
-git clone --recursive https://github.com/kronicd/mvave_fm1_m_chip.git
-cd mvave_fm1_m_chip
+git clone --recursive https://github.com/kronicd/mvave_fm1_fmx.git
+cd mvave_fm1_fmx
 sh .toolchain/fetch.sh pcb      # Freerouting (with its Java) and easyeda2kicad, into .toolchain/
 ```
 
