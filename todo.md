@@ -16,7 +16,9 @@ RP2354 as an SD card: core 1's timing, the DMA bus path, the SPI-target PIO) is 
   client and sample code, the PIO programs (in epio), the mic, the SD driver, storage and FatFs, the PSRAM setup, and
   the panel. `make -C firmware/addon/tests check` was re-run on 2026-12-30: all suites ran, none skipped. Nothing has
   run on hardware. The Pico 2 stage is skipped, so the first run will be on the board.
-- **FM-1 firmware:** none uses the addon yet. `firmware/common/` has the client and an example.
+- **FM-1 firmware:** `firmware/common/` has the client and examples. `firmware/fm1-test/` is an fm1-base test firmware
+  that runs each function (ID, LED, mic, display, the card on both sides, the hand-over, the lease): builds, runs in
+  fm1-base's host simulator, not run on an FM-1.
 
 ## The board
 

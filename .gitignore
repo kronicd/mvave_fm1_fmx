@@ -22,3 +22,8 @@ __pycache__/
 /firmware/addon/tests/*/*.dSYM/
 /firmware/addon/tests/test_lcdproto
 /firmware/addon/tests/test_lcdproto.dSYM/
+# fm1-base, fetched by firmware/fm1-test/fetch.sh (pinned there)
+/firmware/fm1-base/
+/firmware/fm1-test/app/build/
+/firmware/fm1-test/app/web/
+/firmware/fm1-test/firmware.json

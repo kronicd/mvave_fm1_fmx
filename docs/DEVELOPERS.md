@@ -12,6 +12,7 @@ needed. The client library is plain C99 with no dependencies:
 | [`firmware/common/fmx_proto.h`](../firmware/common/fmx_proto.h) | The protocol: the knock, the ops, the reply formats |
 | [`firmware/common/fmx_client.h`](../firmware/common/fmx_client.h) / `.c` | The calls your firmware makes, through five small hooks into your screen driver |
 | [`firmware/common/examples/`](../firmware/common/examples/) | Worked examples: the mic (`mic_example.c`), the card hand-over and files (`card_example.c`), and loading, trimming and playing audio from PSRAM (`edit_example.c`) |
+| [`firmware/fm1-test/`](../firmware/fm1-test/) | A complete fm1-base firmware that uses the client: a test of each function, for bring-up |
 
 [`firmware/common/README.md`](../firmware/common/README.md) explains the hooks and the rules. The main ones:
 
