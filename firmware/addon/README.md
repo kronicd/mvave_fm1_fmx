@@ -1,26 +1,28 @@
 # Addon firmware (RP2354), switching design
 
+Firmware for the board's RP2354A (`hardware/sd-mic-board/`, [`DESIGN.md`](../../hardware/sd-mic-board/DESIGN.md)).
 FMX (FM-1 eXpansion) is the protocol between the FM-1 and this firmware.
 
-Firmware for the board's RP2354A (`hardware/sd-mic-board/`, [`DESIGN.md`](../../hardware/sd-mic-board/DESIGN.md)).
-
-**By default the board is an m-card.** Two bus switches (U8: the LCD, U9: the card) start on the FM-1's side, so the
-card and the panel are wired to the FM-1 as on m-card, and stock firmware never notices the addon. This firmware only
-listens on the LCD's select until FM-1 firmware knocks (`../common/fmx_proto.h`). Then it answers: its ID, the mic,
-the LED, and on request it takes the display (passing the FM-1's own LCD writes on, and drawing fills) or the card.
-With the card, it mounts it (FatFs), or, if you turn the USB drive on (the console's `u`, off by default) and a
-computer is connected, shows it to the computer as a drive. It also finds
-and maps U11, the 8 MB PSRAM.
+**By default the board is an m-card.** Two bus switches (U8 for the LCD, U9 for the card) start on the FM-1's side, so
+the card and the panel are wired to the FM-1 as on m-card, and stock firmware never notices the addon. This firmware
+only listens on the LCD's select until FM-1 firmware knocks (`../common/fmx_proto.h`). Then it answers: its ID, the
+mic, the LED. On request it takes the display (passing the FM-1's own LCD writes on, and drawing fills) or the card.
+With the card, it mounts it (FatFs). If you turn the USB drive on (the console's `u`, off by default) and a computer is
+connected, it shows the card to the computer as a drive instead. It also finds and maps U11, the 8 MB PSRAM.
 
 The SD-card emulator of the earlier design (the RP2354 *as* the card, CMD56, the 4-bit card driver, and their tests)
 is on the `pre-switching` branch. It isn't needed here: the FM-1 reaches the card directly with LCD_CS high and the
-RP2354 with LCD_CS low, so mic reads and card writes simply take turns on the bus.
+RP2354 with LCD_CS low, so mic reads and card writes take turns on the bus.
 
-**Status:** builds for the board and a Pico 2; the protocol passes its host tests, and `lcd_bus.pio` runs cycle by
-cycle in epio against a model of the FM-1 (words, markers, the knock at the slow clock, a reply, the release at CS
-rise). The SD driver, the storage side (FatFs, the hand-back, the USB drive's queue) and the PSRAM setup pass host
-tests against models of an SD card, the QMI and the APS6404L, and the mic's PDM receiver and decimator against a
-model of the mic. **Not run on hardware.**
+**Status:** builds for the board and a Pico 2. Host tests pass for:
+- the protocol;
+- `lcd_bus.pio`, run cycle by cycle in epio against a model of the FM-1 (words, markers, the knock at the slow clock,
+  a reply, the release at CS rise);
+- the SD driver, the storage side (FatFs, the hand-back, the USB drive's queue) and the PSRAM setup, against models
+  of an SD card, the QMI and the APS6404L;
+- the mic's PDM receiver and decimator, against a model of the mic.
+
+**Not run on hardware.**
 
 ## Layout
 
@@ -50,8 +52,8 @@ model of the mic. **Not run on hardware.**
 
 Run everything from the repository root. There are two separate things: the **firmware build** (cross-compiles for the
 RP2354 and makes the `.uf2`) and the **host tests** (compile the hardware-free C files with your computer's own `cc`
-and run them against models of the card, bus, mic and PSRAM). The tests do not build the firmware, and a passing
-build does not run the tests. Run both before a PR.
+and run them against models of the card, bus, mic and PSRAM). The tests don't build the firmware, and a passing build
+doesn't run the tests. Run both before a PR.
 
 **Supported hosts:** macOS x86_64 and Linux x86_64. `fetch.sh` stops with a message on anything else (for example
 Apple Silicon or Linux arm64). Linux needs `cmake`, a C/C++ compiler and `python3-venv` from the system.
@@ -85,9 +87,9 @@ make -C firmware/addon/tests clean           # remove the test binaries
 ```
 
 Each suite prints `N checks, all passed` (or `0 failed`). `make check` ends with `check: all suites ran, none
-skipped` when everything ran. The suites are built with `-Wall -Wextra -Werror` and AddressSanitizer + UBSan. A
-healthy run has no `FAIL` lines and a non-zero check count for every suite; the counts change as tests are added, so
-they aren't listed here.
+skipped` when everything ran. The suites are built with `-Wall -Wextra -Werror` and AddressSanitizer + UBSan. A good
+run has no `FAIL` lines and a non-zero check count for every suite. The counts change as tests are added, so they
+aren't listed here.
 
 **Why `check`:** `pio`, `mic` and `psram` print `skipped (...)` and still exit 0 when the toolchain isn't found, so a
 plain `make` can look green while missing a large share of the checks.
@@ -97,9 +99,8 @@ with `PICO_SDK_PATH=/path/to/pico-sdk make -C firmware/addon/tests`. If `pio` or
 missing: run `fetch.sh`. In a `git worktree`, `.toolchain/` isn't shared, so either run `fetch.sh` there or copy
 `env.sh` and `env.mk` from the main checkout and set `PICO_SDK_PATH`.
 
-What each suite covers is in the `tests/` row of the table above and the header of `tests/Makefile`.
-
-These are host-model results. Card behavior on real hardware and hand-back timing need bench testing.
+What each suite covers is in the `tests/` row of the table above and the header of `tests/Makefile`. These are
+host-model results: card behavior on real hardware and hand-back timing need bench testing.
 
 Flash: on the snap-off tab, hold BOOTSEL, tap RESET, and copy the `.uf2` to the drive that appears. With the tab
 snapped off, the same through the 10-way cable from J5 to J6. SWD: the tab's TP20 / TP21.
@@ -108,19 +109,23 @@ snapped off, the same through the 10-way cable from J5 to J6. SWD: the tab's TP2
 
 The console runs on **USB** (CDC serial: the board shows up as a serial port) and on **UART0** (GPIO0 / GPIO1, TP16 /
 TP17, 115200) at once. USB comes through the tab's cable, so it works **while the board is in the FM-1 and running**:
-lead the cable out of the case. Commands: `s` status (mode, who has the display and the card, bus and protocol
+lead the cable out of the case.
+
+Commands: `s` status (mode, who has the display and the card, bus and protocol
 counters, the mic, the card's owner, PSRAM), `t` trace protocol events as they happen, `m` mic on / off, `a` a few
 samples, `f` a test fill (display mode), `r` back to m-card mode (the knock forgotten), `k` the card (who has it, its
 type and size, FatFs or the drive, counters), `l` list the card's root directory (only while FatFs has the card on the
 RP2354's side), `u` the USB drive on / off (off: FatFs gets the card even with a host there), `p` PSRAM (size, clock,
-the allocator; starts the self-test, or reports how far it is), `h` help. `d` / `c` flip the display / card switch by
-hand with no knock; they exist only in a build with `-DFMX_CONSOLE_SWITCHES=ON` (`cmake ... -DFMX_CONSOLE_SWITCHES=ON`),
-off by default, because a stray byte on the UART's open pin would otherwise move the panel. (`c` back to the FM-1
-waits for the storage side to let go, as `FMX_OP_CARD 0` does.) The card's key is `k` because `m` was already the mic.
+the allocator; starts the self-test, or reports how far it is), `h` help.
+
+`d` / `c` flip the display / card switch by hand with no knock. They exist only in a build with
+`-DFMX_CONSOLE_SWITCHES=ON` (`cmake ... -DFMX_CONSOLE_SWITCHES=ON`), off by default, because a stray byte on the UART's
+open pin would otherwise move the panel. `c` back to the FM-1 waits for the storage side to let go, as `FMX_OP_CARD 0`
+does. The card's key is `k` because `m` was already the mic.
 
 The console's output goes into a 2 KiB ring that the main loop empties as fast as the UART takes it, and into
 `usb_dev.c`'s 1 KiB ring for USB, which core 1 sends to the host (dropped when no host has the port open; when the
-ring is full, the rest is dropped at once, as `PICO_STDIO_USB_STDOUT_TIMEOUT_US=0` did); a message that doesn't fit
+ring is full, the rest is dropped at once, as `PICO_STDIO_USB_STDOUT_TIMEOUT_US=0` did). A message that doesn't fit
 the console's ring is dropped whole. Nothing the console does can hold up the bus poll. UART0 is the console's own
 (the SDK's stdio is off on both UART and USB). The USB port still reboots into BOOTSEL when opened at 1200 baud,
 and has picotool's reset interface (as `pico_stdio_usb` has: `usb_dev.c`'s own small class driver), so `picotool
@@ -129,7 +134,7 @@ reboot -f` and `picotool load -x -f` work on a running board.
 With the cable plugged in while the FM-1 is on, the board runs from the tab alone: Q5 holds Q3 off, so the FM-1's 3.3 V
 feeds only its own loads (`hardware/sd-mic-board/DESIGN.md`, "Which way to power it while programming"). Plugging or
 pulling the tab while the FM-1 runs dips the board's rail for a few ms (simulated: `sim/power_events.sh`), probably
-without a reset; don't do it while the card is being written.
+without a reset. Don't do it while the card is being written.
 
 ## How it works
 
@@ -139,11 +144,12 @@ without a reset; don't do it while the card is being written.
 - **Listening.** `lcd_rx` polls (it doesn't `wait`, so CS is looked at all the time) and turns every byte the FM-1
   sends while LCD_CS is low into a 9-bit word (the byte and its D/C), and each CS rise, with or without a clock after
   the last byte, into a marker, all into a 16 KiB DMA ring. The main loop decodes them. The DMA restarts itself every
-half ring and raises an interrupt that counts the halves, so the main loop knows how many words came in however late it
-polls: a whole lap of the ring (bytes lost) is counted as an overrun (the console's `s`), and the protocol resyncs. It follows an SCK of up to
-  10 MHz (15 cycles a bit at 150 MHz; 11 is where it breaks, `tests/pio/lcd_bus.c`). At the stock firmware's 60 MHz
-  LCD clock it garbles what it hears, which doesn't matter: only an exact knock at the slow clock (an ST7789 NOP,
-  then the data "FMX2") wakes it, so the FM-1 sends the knock and every op at <= 10 MHz (`fmx_io_t.slow`).
+  half ring and raises an interrupt that counts the halves, so the main loop knows how many words came in however late
+  it polls. A whole lap of the ring (bytes lost) is counted as an overrun (the console's `s`), and the protocol
+  resyncs. It follows an SCK of up to 10 MHz (15 cycles a bit at 150 MHz; 11 is where it breaks,
+  `tests/pio/lcd_bus.c`). At the stock firmware's 60 MHz LCD clock it garbles what it hears, which doesn't matter:
+  only an exact knock at the slow clock (an ST7789 NOP, then the data "FMX2") wakes it, so the FM-1 sends the knock
+  and every op at <= 10 MHz (`fmx_io_t.slow`).
 - **Ops** are commands F0h..F9h and FBh (no ST7789V command uses them: its last are EC, FAh, FCh, FEh; FAh is skipped by
   `FMX_OP_ARGS` and still passed to the panel) with fixed-size data (up to 136 bytes), which may come in a separate
   selection (fm1-base's `lcd_cmd` / `lcd_data` raise CS in between).
@@ -267,6 +273,7 @@ PAGEBREAK 1024 (the chip's page). `psram_alloc` / `psram_reset` are a bump alloc
 has no PSRAM code (stubs: size 0).
 
 ## Not done yet
+
 - Display mode is a pass-through and fills. Anything more GPU-like (sprites, text, a frame buffer) is still to
   design.
 - `lcd_bus.pio` runs in epio, against a model of the FM-1 and an ideal pad: not on silicon. Open questions for the first

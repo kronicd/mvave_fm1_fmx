@@ -1,11 +1,12 @@
 # firmware/common: the FM-1 side
 
-FMX (FM-1 eXpansion) is the protocol between the FM-1 and the addon. Code for FM-1 firmware that wants the addon's extras ([`DESIGN.md`](../../hardware/sd-mic-board/DESIGN.md)).
-Plain C99, no dependencies beyond the firmware's own LCD driver; assumes a little-endian CPU (the FM-1's pi32v2 is).
+FMX (FM-1 eXpansion) is the protocol between the FM-1 and the addon. This folder is the code for FM-1 firmware that
+wants the addon's extras ([`DESIGN.md`](../../hardware/sd-mic-board/DESIGN.md)). It is plain C99 with no dependencies
+beyond the firmware's own LCD driver, and assumes a little-endian CPU (the FM-1's pi32v2 is).
 
-The board is an m-card until the firmware knocks: the card is the FM-1's own at all times, through its normal SD
-driver and FatFs. These calls reach the RP2354 on the LCD's select instead, so mic reads and card writes take turns
-on SPI1 the same way the screen and the card already do.
+The board is an m-card until the firmware knocks, so the card is the FM-1's own, through its normal SD driver and
+FatFs. These calls reach the RP2354 on the LCD's select instead. Mic reads and card writes take turns on SPI1, the
+same way the screen and the card already do.
 
 | File | What |
 |---|---|
@@ -58,8 +59,8 @@ Rules:
 
 ## The card's files and the PSRAM
 
-With the card on the RP2354's side, the RP2354 does the filesystem work on its own core and the FM-1 only asks and polls
-(`fmx_proto.h` has the whole story; the functions return 0 or an `FMX_E_*`):
+With the card on the RP2354's side, the RP2354 does the filesystem work on its own core and the FM-1 only asks and
+polls. `fmx_proto.h` has the details. The functions return 0 or an `FMX_E_*`.
 
 ```c
 fm1_unmount();                      /* the FM-1's FatFs lets go first */
@@ -75,10 +76,10 @@ fmx_psram_reset(&io);               /* or fmx_psram_free(&io, h): the PSRAM is a
 fmx_card(&io, false);  fmx_card_wait(&io, 1000);  fm1_mount();
 ```
 
-- **One op, a sub-command.** Op numbers are nearly used up (FAh, FCh and FEh are the ST7789's), so `FMX_OP_FS` (F9h) takes a
+- **One op, a sub-command.** Op numbers are nearly used up (FAh, FCh and FEh are the ST7789V's), so `FMX_OP_FS` (F9h) takes a
   fixed 52-byte block (`fmx_fs_cmd_t`: sub-command, flags, a count, four numbers, a 32-byte NUL padded path); `FMX_OP_MEM_WRITE`
   (FBh) takes 136 (an address, a length, 128 data bytes). **Your `data` hook must take up to `FMX_MEM_WR_ARGS` (136)
-  bytes in one call** (`mic_example.c`'s fm1-base hook did 16: it now has a buffer of `FMX_ARGS_MAX`).
+  bytes in one call** (`mic_example.c`'s fm1-base hook has a buffer of `FMX_ARGS_MAX`).
 - **Jobs.** LIST, LOAD, SAVE, REC_START and EDIT start a job and return; the RP2354 runs it a chunk at a time on core 1;
   the `fmx_fs_*` calls poll `FMX_FS_STATUS` every 2 ms (each poll is an op, so it renews the lease) until it is done or
   `timeout_ms` has passed (`FMX_E_TIMEOUT`: it carries on, poll again with `fmx_fs_wait`). A command the RP2354 can't take
@@ -100,7 +101,7 @@ fmx_card(&io, false);  fmx_card_wait(&io, 1000);  fm1_mount();
 
 ## Extending the protocol
 
-How to add something new for the FM-1 to ask of the RP2354 (`fmx_proto.h` has the details).
+How to add something the FM-1 can ask of the RP2354. `fmx_proto.h` has the details.
 
 - **Ops are LCD command bytes.** Each request is a command byte (D/C low), then its data bytes (D/C high), as the panel
   takes its own commands. FMX uses bytes the ST7789V doesn't define. Taken: F0h–F8h (ID, mic start / stop / read, LED,
@@ -123,26 +124,31 @@ How to add something new for the FM-1 to ask of the RP2354 (`fmx_proto.h` has th
   stopped by `FMX_FS_ABORT` or the hand-back. Core 0's bus loop never waits for it.
 - **Something that doesn't fit the 52-byte shape** (a different length, a stream) needs its own op byte: FDh, with its
   own fixed block, or made length-prefixed (a length byte, then that many) as the one variable-length op.
-- **No compatibility to keep.** There is no released hardware and no other firmware yet, so the protocol can change
-  as needed: `fmx_proto.h` is shared by both sides, so change it, the client and the RP2354's firmware together.
-  (A sub-command the RP2354 doesn't know is refused, `rej` `FMX_E_ARG`; `FMX_E_UNSUPPORTED` marks one that is reserved
-  but not done.)
+- **No compatibility to keep.** There is no released hardware and no other firmware yet, so the protocol can change.
+  `fmx_proto.h` is shared by both sides: change it, the client and the RP2354's firmware together. The RP2354 refuses a
+  sub-command it doesn't know (`rej` `FMX_E_ARG`). `FMX_E_UNSUPPORTED` marks one that is reserved but not done.
 - **Where it goes.** The protocol in `fmx_proto.h`; the FM-1 call in `fmx_client.c`; the RP2354's side in `lcdproto.c`
   (decoding, quick answers) and `storage.c` (jobs); tests in `firmware/addon/tests/` (`test_lcdproto.c` for the framing,
   `test_fmx.c` end to end).
 
 ## Tested
 
-`firmware/addon/tests/test_lcdproto.c` runs `fmx_client.c` and `mic_example.c` against the addon's protocol engine
-(`lcdproto.c`) through a model of the LCD bus: stock panel traffic changes nothing, the knock, the ID, mic reads with
-a gap, a WAV recording, display mode's pass-through and fills (queued before the switch moves, back to back, the hand-back
-waiting for them, `fmx_display_wait`), the card and LED ops, an op cut short, every op at the
-slow clock, the lease (renewed, lapsed, lapsing mid-transfer), a reply that times out, a knock through a waiting reply,
-switches that wait for CS, and each storage op's framing, replies, paging and errors (against a model of storage). `test_fmx.c`
-runs `fmx_client.c`, `card_example.c` and `edit_example.c` against the engine, the real `storage.c` and FatFs over a model of
-an SD card, with a mic and a PSRAM model: the hand-over, LIST / LOAD / MEM / SAVE / EDIT, recordings (through the PSRAM and
-the SRAM ring), the hand-back and the lease ending a recording, the USB drive, no PSRAM. `test_storage.c` and `test_wav.c` cover the
-jobs and the WAV parser on their own. `firmware/addon/tests/pio/lcd_bus.c` runs the receiver's and the sender's PIO programs in
-epio and feeds the knock through the engine. The mic, the panel and FatFs are models, so the tests check the protocol,
-not real audio or real hardware. The `slow` hook in `mic_example.c` (`fm1_sd_baud` as the divider setter) has
-not been run on an FM-1.
+The host tests are in `firmware/addon/tests/`. The mic, the panel and FatFs are models, so they check the protocol, not
+real audio or real hardware.
+
+- `test_lcdproto.c` runs `fmx_client.c` and `mic_example.c` against the addon's protocol engine (`lcdproto.c`) through
+  a model of the LCD bus. It covers:
+  - stock panel traffic changing nothing, the knock, the ID, mic reads with a gap, a WAV recording;
+  - display mode's pass-through and fills (queued before the switch moves, back to back, the hand-back waiting for
+    them, `fmx_display_wait`), the card and LED ops, an op cut short, every op at the slow clock;
+  - the lease (renewed, lapsed, lapsing mid-transfer), a reply that times out, a knock through a waiting reply,
+    switches that wait for CS;
+  - each storage op's framing, replies, paging and errors (against a model of storage).
+- `test_fmx.c` runs `fmx_client.c`, `card_example.c` and `edit_example.c` against the engine, the real `storage.c` and
+  FatFs over a model of an SD card, with a mic and a PSRAM model. It covers the hand-over, LIST / LOAD / MEM / SAVE /
+  EDIT, recordings (through the PSRAM and the SRAM ring), the hand-back and the lease ending a recording, the USB drive,
+  and no PSRAM.
+- `test_storage.c` and `test_wav.c` cover the jobs and the WAV parser on their own.
+- `pio/lcd_bus.c` runs the receiver's and the sender's PIO programs in epio and feeds the knock through the engine.
+
+The `slow` hook in `mic_example.c` (`fm1_sd_baud` as the divider setter) has not been run on an FM-1.

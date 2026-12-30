@@ -1,7 +1,7 @@
 # Reference repositories
 
-Shallow clones taken 2026-11-30, `.git` removed. Each keeps its own licence; nothing here is ours. Re-clone from
-the URL to update.
+Shallow clones taken 2026-11-30 with `.git` removed (fetch them with `sh refs/fetch.sh`). Each keeps its own licence;
+nothing here is ours. To update one, re-clone it from its URL.
 
 | Folder | Source | Licence | Why it's here |
 |---|---|---|---|
@@ -25,4 +25,4 @@ the URL to update.
 
 The JieLi docs in `../docs/soc-ac791n/` come from the AC79 SDK mirror at
 https://github.com/amitv87/fw-AC79_AIoT_SDK (branch `release/AC79NN_SDK_V1.2.0`, Apache-2.0). JieLi's own SDK is on
-Gitee: https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK
+Gitee: https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.

@@ -1,12 +1,12 @@
 # FMX addon: design
 
 The board that sits between the M-VAVE FM-1's mainboard and its LCD, on the LCD's connector J12. This is the
-current design (the "switching design", on `main` since 2026-12-13). The one before it, where the RP2354 pretended
-to be the SD card, is on the `pre-switching` branch.
+"switching design", on `main`. The earlier design, where the RP2354 pretended to be the SD card, is on the
+`pre-switching` branch.
 
-**Status (2026-12-17):** schematic done and ERC-clean; the PCB is placed, hand-edited and routed, with the fixes from
-issues #1-#5 (DRC on the board as saved: no errors, nothing unconnected; `fab.sh`'s checks pass). Reviewed by others in
-issues #1-#5; not ordered, nothing built. Every value here is a first pass.
+**Status:** the schematic is done and ERC-clean. The PCB is placed, hand-edited and routed, with the fixes from
+issues #1-#5 (DRC on the board as saved: no errors, nothing unconnected; `fab.sh`'s checks pass). Not ordered, nothing
+built. Every value here is a first pass.
 
 ## Overview
 
@@ -39,10 +39,10 @@ for the LCD or the card to be handed over, and so on.
 
 The mic works in every mode, including m-card mode: the FM-1 reads it on the LCD's select.
 
-**Why switches:** in the earlier design the RP2354 emulated an SD card for the FM-1 and passed every block through
-to the real card. Every firmware then depended on that emulation keeping up with the FM-1's SPI, and a blank or
-crashed RP2354 meant no card at all. With switches, the card is wired to the FM-1 the way m-card does it, and the
-RP2354 is only in the path when new firmware asks.
+**Why switches:** in the earlier design the RP2354 emulated an SD card and passed every block through to the real
+one. Every firmware then depended on the emulation keeping up with the FM-1's SPI, and a blank or crashed RP2354 meant
+no card at all. With switches, the card is wired to the FM-1 the way m-card does it, and the RP2354 is in the path only
+when new firmware asks.
 
 ## The FM-1 side
 
@@ -103,11 +103,16 @@ at any supply, powered-off protection, 1.2 V logic threshold. Datasheet: `docs/p
 - **The card stays in SPI mode** for both hosts, so it needs no power cycle when it changes hands. DAT1 and DAT2
   have pull-ups.
 
-Rejected: the TECH PUBLIC TPTMUX1574RSVR (C56302543), which despite the name has a different pinout and no ~EN, and
-a datasheet that contradicts itself. 74CBTLV3257-type switches (any maker): a single FET per channel with no charge
-pump stops passing a high at about 2.3–2.5 V with a 3.3 V supply, against the ST7789's VIH of 2.31 V. Audio switches
-(TS3A44159 and similar): tens to hundreds of pF. 74LVC157 / 257 muxes: one direction only, so no good for the card's
-data line. Fallbacks with the same function: SN74CB3Q3257 (charge-pumped) or the TSSOP TMUX1574PWR (C2673443).
+Rejected:
+
+- TECH PUBLIC TPTMUX1574RSVR (C56302543): despite the name it has a different pinout and no ~EN, and its datasheet
+  contradicts itself.
+- 74CBTLV3257-type switches (any maker): a single FET per channel with no charge pump stops passing a high at about
+  2.3–2.5 V on a 3.3 V supply, against the ST7789's VIH of 2.31 V.
+- Audio switches (TS3A44159 and similar): tens to hundreds of pF.
+- 74LVC157 / 257 muxes: one direction only, so no good for the card's data line.
+
+Fallbacks with the same function: SN74CB3Q3257 (charge-pumped) or the TSSOP TMUX1574PWR (C2673443).
 
 ## The MCU and memory
 
@@ -140,7 +145,7 @@ and CLK against VDD on a cold boot of the first board. At 3.3 V it's rated to 10
 | 6, 7 | SEL_SD (U9), SEL_LCD (U8) |
 | 8 | PSRAM chip select |
 | 9, 11 | The mic (PDM): CLK (PIO side-set), DATA |
-| 10 | Free (the I²S mic's WS until 2026-12-15) |
+| 10 | Free |
 | 12–17, 28 | The expansion socket J7 (28 is ADC2) |
 | 18 | LED (D1) |
 | 19–22 | The FM-1's bus: LCD_CS (via R6), CLK (R4), MOSI (R5), J12-2 replies (R3). Consecutive: the receiver reads CLK, MOSI and D/C with one `mov pins` (in_base = GPIO20). PIO0 is the receiver; PIO1 the reply sender and the CS watcher (GPIO22's function is PIO1) |
@@ -158,16 +163,20 @@ keeps the card on GPIO12–15 and card detect on GPIO8, because a Pico 2 has no 
 3.3 V comes from J12 pin 7, through JP1 (a bridged solder jumper), FB1 and an ideal diode, Q3. Cut JP1 to feed TP4
 from somewhere else.
 
-**The ideal diode (Q3, Q4, R70, 2026-12-15),** below J2 in the head: the FM-1's 3.3 V reaches the board but nothing on
-the board reaches J12-7, so the USB tab's supply can't try to power a switched-off FM-1. It's the tab's Q1 / Q2 again,
-all Basic parts: Q3 (AO3401A) from FB1's output (3V3_FB, its drain) onto 3V3 (its source), its body diode pointing
-FM-1 to board; Q4 (2N7002), its gate on 3V3_FB, pulls Q3's gate low whenever the FM-1's 3.3 V is there, so Q3 is
-fully on (about 10 mV at 160 mA); without it R70 (100k) holds Q3 off and its body diode blocks the board's rail. A
-Schottky would drop 0.3–0.45 V and leave the RP2350's USB below its 3.135 V. `sim/fm1_diode.sh` checks it in ngspice:
-3.289 V at 160 mA from the FM-1, about 10 pA back into J12-7 with the FM-1 off before USB went in. **This first version latched**
-(fixed by R71 and Q5, below; "Which way to power it"): switched off with USB in, the FM-1 is fed through Q3 (its transient check fails). The LCD's own 3.3 V (J3
-pin 4) stays straight on J12-7.
-The mic has its own bead and caps (FB2, C40, C41). There is no 5 V on the board.
+**The ideal diode (Q3, Q4, R70),** below J2 in the head, lets the FM-1's 3.3 V reach the board while nothing on the
+board reaches J12-7. The USB tab's supply therefore can't try to power a switched-off FM-1. It is the tab's Q1 / Q2
+again, all Basic parts:
+
+- Q3 (AO3401A) runs from FB1's output (3V3_FB, its drain) to 3V3 (its source), its body diode pointing from FM-1 to
+  board.
+- Q4 (2N7002) has its gate on 3V3_FB (R71 and Q5 added to this: see "The Q3 / Q4 latch, and its fix"). It pulls Q3's
+  gate low whenever the FM-1's 3.3 V is there, so Q3 is fully on (about 10 mV at 160 mA). Without the FM-1's 3.3 V,
+  R70 (100k) holds Q3 off and its body diode blocks the board's rail.
+- A Schottky would drop 0.3–0.45 V and leave the RP2350's USB below its 3.135 V.
+
+`sim/fm1_diode.sh` checks it in ngspice: 3.289 V at 160 mA from the FM-1, and about 10 pA back into J12-7 with the FM-1
+off. The LCD's own 3.3 V (J3 pin 4) stays straight on J12-7. The mic has its own bead and caps (FB2, C40, C41). There
+is no 5 V on the board.
 
 **Budget (from the datasheets in `docs/parts/`, not measured):**
 
@@ -184,7 +193,7 @@ So the board adds about 25–50 mA to what an m-card draws, and up to about 160 
 much J12-7 can supply is unknown.** Measure it before ordering (below); if it's short, cut JP1 and feed TP4 from an
 LDO off the battery.
 
-**Where J12-7's 3.3 V comes from** (no FM-1 schematic has been published; what's known, 2026-12-15):
+**Where J12-7's 3.3 V comes from** (no FM-1 schematic has been published; this is what's known):
 
 - Most likely the AC7911's own I/O rail (IOVDD), from its internal linear regulator off the battery. The community
   wiki's teardown of two units (`DX7 MB V07`) finds no separate 3.3 V regulator: U12 (ACC3610S, with a 0.1 Ω sense
@@ -208,18 +217,18 @@ LDO off the battery.
   before the FM-1 does if its 3.2 V sags.
 
 **Battery life.** The FM-1 draws up to about **200 mA from its battery while playing** (measured at the battery with a
-multimeter, 2026-12-15): about 10 hours on its 2,000 mAh cell. That includes the speaker amp, the DAC and the SoC's
+multimeter): about 10 hours on its 2,000 mAh cell. That includes the speaker amp, the DAC and the SoC's
 core, which don't run from IOVDD, so it doesn't say how much of J12-7 is spare. A linear regulator draws from the
 battery what it delivers, so this board's 25–50 mA comes out of the battery as 25–50 mA more: about 225–250 mA in
 all, roughly 8–9 hours, less while the card writes.
 
-**Checking J12-7's headroom** (before ordering, on a real FM-1): with an m-card in and the FM-1 writing to it (saving a
-patch or a sample), scope J12-7 against GND at the FM-1 end: note the dips and their depth. Then add a resistive load
+**Checking J12-7's headroom** (before ordering, on a real FM-1). With an m-card in and the FM-1 writing to it (saving a
+patch or a sample), scope J12-7 against GND at the FM-1 end and note the dips and their depth. Then add a resistive load
 of about 60–80 mA (47–56 Ω, for what this board adds to an m-card) from J12-7 to GND while it writes again. If J12-7
 stays above 3.135 V (the RP2354's minimum on VREG_AVDD, VREG_VIN here and USB_OTP_VDD, USB or not), there's headroom.
 Judge it at the board's rail, C3 / C12, not J12-7: Q3 and FB1 take about 20 mV more, so J12-7 needs to be about 3.16 V.
 
-**Without an m-card** (2026-12-27): a resistor stands in for the whole load. Put a 10-pin FFC breakout between the
+**Without an m-card:** a resistor stands in for the whole load. Put a 10-pin FFC breakout between the
 screen's cable and J12 so the screen keeps running (J12-7 also feeds the LCD, and its neighbours 6 and 8 are unprobed
 signals, so don't probe the socket's legs). With a full battery and stock firmware, read J12-7 to GND with no load
 (steady, and while sound plays), then connect a resistor from J12-7 to GND for a few seconds at a time, smallest load
@@ -230,26 +239,27 @@ ideally also at 33 ohm, with no glitches. A scope on J12-7 shows dips the meter 
 and without the load gives the real battery draw.
 
 U2 is a 74HC595 whose pin 16 is VCC and pin 8 GND (the m-card's own power tap, `docs/fm1-board/j12/j12-wiring-points.png`),
-so U2-16 and U2-8 can stand in for J12-7 and ground, which keeps the screen's cable plugged in. On the unit tested
-(2026-12-27) U2-16 to J12-7 and U2's ground to J12's ground each measured about 0.05 ohm, and the load test was done there.
+so U2-16 and U2-8 can stand in for J12-7 and ground, which keeps the screen's cable plugged in. On the unit tested,
+U2-16 to J12-7 and U2's ground to J12's ground each measured about 0.05 ohm, and the load test was done there.
 Check both continuities on each unit first, and mind pin 15 beside pin 16.
 
-**Result on a real FM-1 (2026-12-27):** with a full battery J12-7 (read at U2-16) was 3.397 V idle and playing, and
-3.396 V with 38 ohm (about 89 mA) and 28.5 ohm (about 119 mA) from it: a 1 mV drop, so about 0.01 ohm, and 0.23 V over the
-3.16 V needed. It supplies this board. Over a full discharge (about 11 hours, playing loud) the rail was fine until the
-battery was nearly flat: the FM-1 shut off at a rail of 2.881 V, and a 28.5 ohm load there took it to 2.5 V (the regulator
-in dropout, about 3.8 ohm). So the rail is below the RP2354's 3.135 V (a minimum, not a cutoff) for the last 5-10% of
-the charge (an estimate, about 30-60 minutes; the window wasn't recorded), and the PSRAM and card are near or under their
-2.7 V. The board then falls back to an m-card (R33 / R35 and the watchdog), so the FM-1 keeps its screen and card. JP1
-stays bridged. What follows is the fallback if another unit does worse.
+**Result on a real FM-1 (2026-12-27):** with a full battery, J12-7 (read at U2-16) was 3.397 V idle and playing. With
+38 ohm (about 89 mA) and with 28.5 ohm (about 119 mA) from it, it read 3.396 V. That is a 1 mV drop, about 0.01 ohm,
+and 0.23 V over the 3.16 V needed, so J12-7 supplies this board.
 
-**If J12-7 can't supply it:** cut JP1's bridge (a knife) and feed TP4 with 3.3 V from an LDO off the FM-1's battery,
-by a wire from the LDO to TP4. The LDO is an extra part, not on the board. Its input has to come from the battery, so
-something has to tap it: soldering to the battery connector's pads on the FM-1's mainboard (the one place FMX would
-touch the FM-1), or, cleaner, a Y-cable between the battery and its plug (an idea, not yet checked). The battery runs
-from about 4.2 V down to about 3.3 V empty, so use a low-dropout part (about 0.1 V): it holds the rail until the battery
-is nearly flat, and the RP2354 needs 3.135 V. Nothing in the layout changes; this is the only fallback planned for a
-failed J12-7 test.
+Over a full discharge (about 11 hours, playing loud) the rail was fine until the battery was nearly flat. The FM-1 shut
+off at a rail of 2.881 V, and a 28.5 ohm load there took it to 2.5 V (the regulator in dropout, about 3.8 ohm). So the
+rail is below the RP2354's 3.135 V (a minimum, not a cutoff) for the last 5–10% of the charge. That is an estimate of
+about 30–60 minutes; the window wasn't recorded. The PSRAM and card are near or under their 2.7 V then. The board falls
+back to an m-card (R33 / R35 and the watchdog), so the FM-1 keeps its screen and card. JP1 stays bridged. The next
+paragraph is the fallback if another unit does worse.
+
+**If J12-7 can't supply it:** cut JP1's bridge (a knife) and wire 3.3 V from an LDO to TP4. The LDO is an extra part,
+not on the board, and its input has to come from the FM-1's battery. Either solder to the battery connector's pads on the
+FM-1's mainboard (the one place FMX would touch the FM-1), or, cleaner, use a Y-cable between the battery and its plug
+(an idea, not yet checked). The battery runs from about 4.2 V down to about 3.3 V empty, so use a low-dropout part
+(about 0.1 V): it holds the rail until the battery is nearly flat, and the RP2354 needs 3.135 V. Nothing in the layout
+changes. This is the only fallback planned for a failed J12-7 test.
 
 ## USB for programming
 
@@ -261,9 +271,9 @@ the FM-1 and running. J6's pins: 1 GND, 2 3V3, 3 D−, 4 D+, 5 GND, 6 BOOTSEL, 7
 **The cable:** a straight 10-way 0.5 mm FFC with same-side contacts (type A), lying flat, contacts down at both
 ends (both sockets are bottom-contact). J5 and J6 face each other in line and number their contacts from opposite
 ends, so a flat cable joins J6's contact n to J5's contact 11 − n; J5 is wired by place for that (its pins: 1 Q4_G,
-2 SWDIO, 3 SWCLK, 4 RUN, 5 BOOTSEL, 6 GND, 7 D+, 8 D−, 9 3V3, 10 GND; J5.1 is Q4_G, not ground; J5.6 and J5.10 are GND, as are J6.1 and J6.5), so each line meets itself. Don't use an
-opposite-side (type B) cable, and don't twist it. (Until 2026-12-14 J5 was numbered like J6, which with a real cable
-would have put 3V3 on SWDIO; the review caught it.) The tab also has SWD pads (TP20, TP21).
+2 SWDIO, 3 SWCLK, 4 RUN, 5 BOOTSEL, 6 GND, 7 D+, 8 D−, 9 3V3, 10 GND; J5.1 is Q4_G, not ground; J5.6 and J5.10 are
+GND, as are J6.1 and J6.5), so each line meets itself. Don't use an opposite-side (type B) cable, and don't twist it. The
+tab also has SWD pads (TP20, TP21).
 
 To program: hold BOOTSEL, tap RESET, copy the `.uf2` to the drive that appears.
 
@@ -271,9 +281,11 @@ To program: hold BOOTSEL, tap RESET, copy the `.uf2` to the drive that appears.
   longer so they meet first. Not yet checked against a real socket. A USB-A socket expects a 2.0–2.4 mm thick plug;
   the board is 1.6 mm (JLCPCB's Economic assembly takes 0.8–1.6 mm only), so the tongue needs a 0.5 mm shim
   (plastic or Kapton) on its back. LeadFree HASL is fine for occasional use; ENIG if the contacts wear.
-- **ESD:** U6, an SRV05-4 array on D+ and D−, by the pads. Its supply pin (5) is left open (2026-12-17, below: on VBUS
-  it carried the RP2354's D+ pull-up onto VBUS); its TVS still clamps, at its breakdown rather than near the rail.
-- **D+ and D−** go through R12, R13 on the main board: 22 Ω (Basic parts) where the design guide asks for 27 Ω, which only comes as an Extended part in 0402. USB full speed wants 28–44 Ω in all with the driver; check enumeration on the first board, and fit 27 Ω on the same pads if it's marginal.
+- **ESD:** U6, an SRV05-4 array on D+ and D−, by the pads. Its supply pin (5) is left open (see "Booting with the tab on and no USB host", below); its TVS still clamps, at its
+  breakdown rather than near the rail.
+- **D+ and D−** go through R12, R13 on the main board: 22 Ω (Basic parts) where the design guide asks for 27 Ω, which
+  only comes as an Extended part in 0402. USB full speed wants 28–44 Ω in all with the driver. Check enumeration on the
+  first board, and fit 27 Ω on the same pads if it's marginal.
 - **5 V to 3.3 V:** U7, an XC6206P332MR-G (C5446, Basic), 200 mA, fed from VBUS through D5 (a B5819W Schottky: VBUS
   as Q2 senses it can't be held up from the board's side, below). Enough because USB only powers the board for
   programming and debugging: the RP2354 draws 20–40 mA then. R73 (2.2k) on U7's output lets Q5's gate discharge.
@@ -294,40 +306,48 @@ To program: hold BOOTSEL, tap RESET, copy the `.uf2` to the drive that appears.
 | USB plugged in or pulled **while the FM-1 runs** | The rail hands over between the two supplies: in, 3.06 V for 0.2 ms; out, 2.54 V for about 5 ms (simulated, `sim/power_events.sh`). Probably no reset (below), so the flash, the PSRAM and the card see under 2.7 V for those ms | Works, but avoid it during a card write |
 | Tab attached, no USB host, FM-1 on | U7 stays off (U6 pin 5 open, D5) and the board runs from the FM-1 | Yes |
 
-**The Q3 / Q4 latch, and its fix (2026-12-15; found in review, and in issue #2).** A MOSFET conducts both ways once
-on, and Q4's gate used to sense 3V3_FB, Q3's own drain, so with USB on the rail Q3 held itself on after the FM-1's
-supply went and fed a switched-off FM-1 through J12-7. The fix makes the two supplies mutually exclusive: Q4's gate
-now comes from 3V3_FB through R71 (10k), and the USB tab's Q5 (a 2N7002, its gate on U7's output, which nothing on
-the board can drive) pulls it low through the cable's J6-10 / J5-1 (it was a ground; an old tab, or a ground clip there, keeps Q3 off) whenever the tab's 3.3 V is up.
-Simulated over the 2N7002's 1.0-2.5 V threshold, the FM-1 at 3.2 and 3.3 V, fast and slow plugging: the FM-1 alone
-gives the rail 3.18 / 3.28 V as before; USB gives 3.22 V. The cost: plugging the tab in or out *while the FM-1 runs*
-dips the rail during the hand-over (numbers below). Every fix found with the parts already on the board had a flaw, and
-this was the least (the others: a half-on 2.5 V state, a 50 mV drop that left VREG_AVDD marginal, an ideal-diode IC that
-only blocks above 0.5-1 A).
+**The Q3 / Q4 latch, and its fix (issue #2).** A MOSFET conducts both ways once on. Q4's gate used to sense 3V3_FB,
+Q3's own drain, so with USB on the rail Q3 held itself on after the FM-1's supply went, and fed a switched-off FM-1
+through J12-7. The fix makes the two supplies mutually exclusive. Q4's gate now comes from 3V3_FB through R71 (10k). The
+USB tab's Q5 (a 2N7002, its gate on U7's output, which nothing on the board can drive) pulls it low through the cable's
+J6-10 / J5-1 whenever the tab's 3.3 V is up. An old tab, or a ground clip on that pin, keeps Q3 off.
 
-**A dip doesn't reset the RP2354 (probably).** Earlier versions of this page said a dip below 3 V resets it. It
-doesn't, as far as the datasheet goes: the RP2350's brown-out detector watches DVDD, the core's own 1.1 V, at 0.946 V
-(section 7.6.2), and its power-on reset only re-arms once VREG_AVDD has fallen below 0.87-1.26 V (7.6.3). The core
-regulator is specified down to a 2.7 V input but very likely holds DVDD well below that (not specified, not measured).
+Simulated over the 2N7002's 1.0–2.5 V threshold, with the FM-1 at 3.2 and 3.3 V and fast and slow plugging: the FM-1
+alone gives the rail 3.18 / 3.28 V, and USB gives 3.22 V. The cost is that plugging the tab in or out *while the FM-1
+runs* dips the rail during the hand-over (numbers below). Every other fix that used the parts already on the board had a
+worse flaw: a half-on 2.5 V state, a 50 mV drop that left VREG_AVDD marginal, or an ideal-diode IC that only blocks above
+0.5–1 A.
+
+**A dip doesn't reset the RP2354 (probably).** As far as the datasheet goes, a dip below 3 V doesn't reset it: the
+RP2350's brown-out detector watches DVDD, the core's own 1.1 V, at 0.946 V (section 7.6.2), and its power-on reset only
+re-arms once VREG_AVDD has fallen below 0.87–1.26 V (7.6.3). The core regulator is specified down to a 2.7 V input but
+very likely holds DVDD well below that (not specified, not measured).
 So in a dip to 2.5 V the chip probably runs on while its flash, the PSRAM and the card are under their 2.7 V minimum:
 reads may come back wrong and a card write may fail. Hence R73 at 2.2k (below), which keeps the worst such dip to
 about 5 ms; and don't plug or pull USB while a card is being written. The 500 ms watchdog catches a hang.
 
-**Unplugging USB with the FM-1 on (issue #4; fixed on the board, simulated, not measured).** The checks above
-drive VBUS to 0 V. A real unplug leaves it floating, and U7's output-to-input body diode plus Q1/Q2 can hold VBUS near
-2.1 V, Q5 on and Q3 off, so the board runs from Q3's body diode at about 2.56 V (below the RP2350's VREG_VIN and VREG_AVDD
-minimum). `sim/usb_unplug.sh` reproduces the issue's numbers (2.566 V, VBUS 2.132 V) for the board as built, over the
-2N7002's threshold range, and checks the fix, now on the board: (1) a Schottky (D5, B5819W, C8598, SOD-123) in series from J4's VBUS to U7's input, so Q2's divider (R18 / R19) senses only
-J4's own VBUS and nothing U7 or the board can push back through U7's body diode; C50 goes behind it, on U7's input;
-(2) R73 from U7's output (TAB_3V3_USB) to GND, so Q5's gate has a way to discharge (before, it had none). The simulation
-passes with both (rail 3.197 V at 490 ms in all 12 threshold cases) and fails without R73 in 9 of 12. R73 was 100k at
-first; with C51 that held Q5 on for about 180 ms after the unplug, the rail at 2.54 V meanwhile. It is **2.2k** since
-2026-12-17 (C25879, the same part as R60): about 5 ms, for 1.5 mA more from USB.
+**Unplugging USB with the FM-1 on (issue #4; fixed on the board, simulated, not measured).** A real unplug leaves
+VBUS floating, where the checks above drive it to 0 V. Then U7's output-to-input body diode plus Q1 / Q2 can hold VBUS
+near 2.1 V, with Q5 on and Q3 off. The board runs from Q3's body diode at about 2.56 V, below the RP2350's VREG_VIN and
+VREG_AVDD minimum. `sim/usb_unplug.sh` reproduces the issue's numbers (2.566 V, VBUS 2.132 V) for the board without the
+fix, over the 2N7002's threshold range. It also checks the two fixes, now on the board:
 
-**R18 / R19 (issue #6):** 1k / 10k, not 10k / 100k (same ratio). With D5's saturation current raised from 3 µA to 20 µA in `sim/usb_unplug.sh`, the old divider let D5's reverse leakage hold Q2 on after an unplug: 8 of 12 cases stayed at 2.565 V. At 1k / 10k all 12 recover to 3.197 V, and the four USB power tests still pass. Cost: about 0.41 mA from a 5 V host. Still to do on a real board: a warm unplug, and a host powering down slowly with the cable attached.
+1. A Schottky (D5, B5819W, C8598, SOD-123) in series from J4's VBUS to U7's input. Q2's divider (R18 / R19) then senses
+   only J4's own VBUS, and nothing U7 or the board does can push back through U7's body diode. C50 sits behind it, on
+   U7's input.
+2. R73 from U7's output (TAB_3V3_USB) to GND, so Q5's gate has a way to discharge (before, it had none). R73 is
+   **2.2k** (C25879, the same part as R60): the rail dip lasts about 5 ms, for 1.5 mA more from USB. At 100k, with C51,
+   Q5 stayed on for about 180 ms after the unplug and the rail sat at 2.54 V.
 
-**Every power event, simulated (`sim/power_events.sh`, 2026-12-17; generic FETs over the 2N7002's 1.0-2.5 V range, the
-FM-1 at 3.2 and 3.3 V; the FM-1's and host's impedances assumed).** VREG_AVDD's worst case each time:
+The simulation passes with both (rail 3.197 V at 490 ms in all 12 threshold cases) and fails without R73 in 9 of 12.
+
+**R18 / R19 (issue #6):** 1k / 10k, not 10k / 100k (same ratio). With D5's saturation current raised from 3 µA to 20 µA
+in `sim/usb_unplug.sh`, the old divider let D5's reverse leakage hold Q2 on after an unplug: 8 of 12 cases stayed at
+2.565 V. At 1k / 10k all 12 recover to 3.197 V, and the four USB power tests still pass. Cost: about 0.41 mA from a 5 V
+host. Still to do on a real board: a warm unplug, and a host powering down slowly with the cable attached.
+
+**Every power event, simulated** (`sim/power_events.sh`; generic FETs over the 2N7002's 1.0–2.5 V range, the FM-1 at
+3.2 and 3.3 V; the FM-1's and host's impedances assumed). VREG_AVDD's worst case each time:
 
 | Event | VREG_AVDD | Note |
 |---|---|---|
@@ -352,13 +372,16 @@ as KNOWN until then.
 Open, for the bench: the FM-1's own source impedance (assumed 0.15 ohm and 0.08 ohm of cable) decides the card-write
 margin, and what the RP2354 actually does between 2.7 V and its brown-out (`human_todo.md`, section 2).
 
-**Booting with the tab on and no USB host (the same issue).** U6's pin 5 used to be on VBUS, and its steering diode carried
-the RP2354's D+ pull-up (1.5 k from the rail, enabled by TinyUSB regardless of VBUS) onto the VBUS net: ~2.1 V on VBUS and the
-rail stuck at ~2.56 V. **U6 pin 5 is now left open** (the TVS inside still clamps; it just clamps at its breakdown, about 6 V,
-instead of near the rail). `sim/usb_boot_nohost.sh`: as built the rail is right in 1 of 12 threshold cases, with D5 and pin 5
-on VBUS 1 of 12, with pin 5 behind D5 3 of 12, with pin 5 open 12 of 12 (3.194 V). Not measured on a board: scope C3, C12,
-J4 VBUS and Q4_G for a second after the unplug, and at boot with no host (a current-limited dummy host); until then, program
-with J2 disconnected, take the tab ribbon off with power off before using the FM-1, and avoid USB changes during card writes.
+**Booting with the tab on and no USB host (the same issue).** U6's pin 5 was on VBUS, and its steering diode carried the
+RP2354's D+ pull-up (1.5k from the rail, enabled by TinyUSB regardless of VBUS) onto the VBUS net. That gave about 2.1 V
+on VBUS and left the rail stuck at about 2.56 V. **U6 pin 5 is now left open.** The TVS inside still clamps, at its
+breakdown (about 6 V) instead of near the rail.
+
+`sim/usb_boot_nohost.sh` counts the threshold cases (of 12) where the rail comes up right: 1 as first built (pin 5 on VBUS), 1 with D5 and pin 5 on VBUS, 3 with pin 5 behind D5, and 12 with pin 5 open (3.194 V).
+
+Not measured on a board. To do: scope C3, C12, J4 VBUS and Q4_G for a second after an unplug, and at boot with no host
+(a current-limited dummy host). Until then, program with J2 disconnected, take the tab ribbon off with power off before
+using the FM-1, and avoid USB changes during card writes.
 
 **U7's heat.** The XC6206 in SOT-23 is rated 250 mW for the IC alone (500 mW on a 40 × 40 mm test board; this tab is
 far smaller). From 5 V it drops 1.7 V: 160 mA with a card writing is 0.27 W, over the IC-only figure, and its output
@@ -370,15 +393,17 @@ fine for flashing and the console (20–40 mA, 50–70 mW).
 
 ## The mic
 
-**U5, MEMSensing MSM261DDB019** (C51928210, since 2026-12-15): a PDM MEMS mic, 66 dB(A) SNR, -26 dBFS, 120 dB SPL
-acoustic overload, bottom port, 3.5 × 2.65 mm LGA-5 (`../../docs/parts/MSM261DDB019_datasheet.pdf`). It replaced the
-TDK ICS-43432 (C574021, an I²S mic, 65 dBA SNR, `../../docs/parts/ICS-43432_datasheet.pdf`): $0.71 against $8.48, the
-board's dearest part, for a mic as quiet (66 dB(A) SNR against 65); still Extended, still Economic assembly. L/R to GND (the left channel: DATA
-changes after CLK falls, the RP2354 takes it as CLK rises). Its own supply as before: FB2 and C40 (1 µF) and C41
-(100 nF) by its VDD, which covers the datasheet's 0.1 µF. R40 (100k) pulls DATA down: the datasheet asks for
-nothing, and the line floats while CLK is high and whenever the mic sleeps. On A2 silicon a 100k pull-down can't
-hold it at 0 then (erratum E9, above: the pin sits near 2.2 V against anything weaker than 8.2k), which doesn't
-matter: the RP2354 only samples DATA while the mic drives it, at the end of CLK's low half.
+**U5, MEMSensing MSM261DDB019** (C51928210): a PDM MEMS mic, 66 dB(A) SNR, -26 dBFS, 120 dB SPL acoustic overload,
+bottom port, 3.5 × 2.65 mm LGA-5 (`../../docs/parts/MSM261DDB019_datasheet.pdf`). It replaced the TDK ICS-43432 (C574021,
+an I²S mic, 65 dBA SNR, `../../docs/parts/ICS-43432_datasheet.pdf`), which cost $8.48 against $0.71 and was the board's
+dearest part, for a mic no quieter. It is still Extended, with Economic assembly.
+
+- L/R is tied to GND (the left channel: DATA changes after CLK falls, and the RP2354 takes it as CLK rises).
+- Its supply is FB2, C40 (1 µF) and C41 (100 nF) by its VDD, which covers the datasheet's 0.1 µF.
+- R40 (100k) pulls DATA down. The datasheet asks for nothing, but the line floats while CLK is high and whenever the
+  mic sleeps. On A2 silicon a 100k pull-down can't hold it at 0 then (erratum E9, above: the pin sits near 2.2 V against
+  anything weaker than 8.2k). That doesn't matter, because the RP2354 only samples DATA while the mic drives it, at the
+  end of CLK's low half.
 
 **PDM, and the decoding** (`firmware/addon/src/pdm_rx.pio`, `pdm.c`). The RP2354 makes CLK at 64 × the FM-1's rate,
 2.8235 MHz (PIO2 at 150 MHz / 26.5625, two instructions a CLK; the mic's standard mode is 1.1–4.8 MHz), and takes
@@ -386,8 +411,8 @@ one bit a CLK into a 32 KiB DMA ring. Core 0 turns 64 bits into a sample: a sinc
 96-tap low-pass by 4 (flat to 16 kHz, −6 dB at 20 kHz, 70 dB down from 24 kHz), and a 7 Hz DC block, about 15% of
 core 0 while the mic runs. Full scale is the old 24-bit word's, so the FM-1's gain shift is unchanged. The mic
 needs up to 20 ms after its supply comes up (its power-up time, 6–20 ms) and up to 20 ms to wake when CLK starts
-(its wake-up time; a mode change is 10 ms at most), so the first 30 ms of samples after each start are thrown away; with CLK stopped (the PIO
-off, CLK low: under 50 kHz) it sleeps, at 1 µA. The pins: CLK on GPIO9, DATA on GPIO11; GPIO10 (the old WS) is free.
+(its wake-up time; a mode change is 10 ms at most), so the first 30 ms of samples after each start are thrown away. With
+CLK stopped (the PIO off, CLK low: under 50 kHz) it sleeps, at 1 µA. The pins: CLK on GPIO9, DATA on GPIO11; GPIO10 (the old WS) is free.
 
 It sits by the card socket and hears through the case's bottom wall:
 
@@ -426,7 +451,7 @@ J7 and J8 face each other and number from opposite ends, so J8 is wired by place
 A fold that turns the cable over needs a type B cable instead. J9 isn't assembled: solder a header or wires. Its pin
 labels and the "EXP" name are on the breakout's back, mirrored, where the header's pins are soldered.
 
-**A line-in, jack not fitted** (2026-12-15): the breakout has a mono line-in on GPIO28 / ADC2. Its five passives are
+**A line-in, jack not fitted:** the breakout has a mono line-in on GPIO28 / ADC2. Its five passives are
 assembled (Basic parts, under a cent each; lift them off to use GPIO28 for something else); the jack, J10, isn't (out of
 the BOM and the placement file, as J9): solder one on for a line-in.
 
@@ -482,9 +507,9 @@ The panel is 47.4 × 78.2 mm, three boards joined by mouse bites:
   **estimated from a photo** of an installed Optimist board (`NECK_W` in `layout_pcb.py`): measure it on a real FM-1.
 - **The USB tab**, beside the body's right edge, its tongue pointing down, joined to the body by two bridges.
 - **The expansion breakout** (14 × 30 mm), above the tab (2 mm clear of it), right of the neck, joined to the neck by
-  two bridges along its 30 mm side. Until 2026-12-15 it was also joined to the tab's top edge; a part held on two
-  sides breaks at two angles, so each snap-off board now hangs on one straight row of bridges. Check after assembly
-  that J8 (0.5 mm pitch) came out well: the breakout is now held on one side only.
+  two bridges along its 30 mm side. Each snap-off board hangs on one straight row of bridges, because a part held on two
+  sides breaks at two angles. Check after assembly that J8 (0.5 mm pitch) came out well, since the breakout is held on
+  one side only.
 
 The mouse-bite holes (0.5 mm, 0.8 mm pitch, on 3 mm bridges) sit on the main board's side of each joint, so its edge
 breaks clean and the rough stubs stay on the snap-off boards. If the neck turns out to be a tight fit, sand its two
@@ -492,15 +517,15 @@ break points flush.
 
 - **Four layers, 1.6 mm:** signals on top and bottom, GND on In1, 3V3 on In2 (JLCPCB's standard stackup). All parts
   on the top; only test pads, JP1 and C35 (a spare bypass at J1.4, not fitted) on the bottom. Its 100 nF 0603 comes
-  fitted on the expansion breakout as C36, connected to nothing, for moving across by hand if it's wanted. The snap-off boards have planes of their own nets (2026-12-17),
+  fitted on the expansion breakout as C36, connected to nothing, for moving across by hand if it's wanted. The snap-off
+  boards have planes of their own nets,
   0.5 mm inside their edges and clear of the bridges: the USB tab TAB_GND on In1 and In2, the breakout BRK_GND on In1
   and BRK_3V3 on In2.
 - **Fixed places:** J1 (the card) at Optimist v7's position, its opening on the bottom wall; J2 and J3 at the same x,
   13.96 mm apart, so the cable from J12 runs straight over J3 (a flat cable can't bend sideways). J3's opening is
-  flush with the top edge, against the back of the jacks, as on m-card (built): the LCD's flex is bonded to the panel
+  flush with the top edge, against the back of the jacks, as on m-card (built). The LCD's flex is bonded to the panel
   and only just reaches, so J3 sits as high as it can (Optimist v6, built, had it 0.16 mm lower; v7, never built,
-  0.76 mm lower); U8 in the widened
-  head beside them; the mic left of the card by the bottom wall; the crystal below XIN / XOUT.
+  0.76 mm lower). U8 is in the widened head beside them; the mic left of the card by the bottom wall; the crystal below XIN / XOUT.
 - **The RP2354's corner** (the QFN with its thermal vias, L1, C10–C12, R15 and their copper) is copied from Raspberry
   Pi's board and locked. A fixed 1V1 ring on the bottom joins their four 1V1 vias under the chip.
 - **Decoupling caps** sit just outside their pins, each with locked copper: a short track to its pin, and a via to
@@ -528,19 +553,19 @@ on the board: neither is fitted).
 
 `../tools/fab.sh hardware/sd-mic-board` writes `fab/`: the Gerber zip, `bom.csv` and `cpl.csv`, after its checks (the
 schematic current, ERC, DRC on the board as saved, `board_checks.py`, and `gerber_hole_check.py` on the Gerbers
-themselves: `README.md`, "Ordering"); a pre-push hook stops a push whose fab files are stale. Order 4 layers, 1.6 mm,
+themselves: `README.md`, "Ordering from JLCPCB"); a pre-push hook stops a push whose fab files are stale. Order 4 layers, 1.6 mm,
 LeadFree HASL (OSP forces Standard assembly), Economic assembly, top side.
 
 **Placement corrections.** JLCPCB places each part from LCSC's footprint, whose 0° can differ from KiCad's.
 `fab.sh` compares the two pad by pad (`jlcpcb_tool`'s `jlc_cpl.py`) and turns 11 parts: Q1-Q5, U7, U10 by 180°, U6,
-U8, U9, U11 by 270°. D5 needs no turn (its cathode on pad 1 in both; checked in JLCPCB's preview, 2026-12-17). `jlc_cpl_fix.json` adds what pads can't show: **L1 turned 180°**, because LCSC's footprint puts
-its polarity dot at its pad 2 and Raspberry Pi needs the dot on 1V1. D1 (the LED) needs no turn: KiCad and LCSC
+U8, U9, U11 by 270°. D5 needs no turn (its cathode is on pad 1 in both; checked in JLCPCB's preview). `jlc_cpl_fix.json`
+adds what pads can't show: **L1 turned 180°**, because LCSC's footprint puts its polarity dot at its pad 2 and Raspberry Pi needs the dot on 1V1. D1 (the LED) needs no turn: KiCad and LCSC
 number its pads the other way round, which the tool pairs by pin name. Check both in JLCPCB's assembly preview.
 
-**Parts (2026-12-15):** about $11.23 a board at 5 boards (D5 and R73, added since, are Basic parts of a cent or two); the PSRAM ($4.27), the TMUX1574s ($1.60 each) and the
-RP2354A ($1.25) are most of it (the mic is $0.71; the ICS-43432 it replaced was $8.48). 10 Extended part types (about
-$3 each in feeder fees, once per order): the RP2354A, the PSRAM, the mic, the
-crystal, L1, the TMUX1574, the 74LVC1G04, the card socket and the two FPC socket types. Every 0402 passive is a
+**Parts (priced 2026-12-15):** about $11.23 a board at 5 boards (D5 and R73, added since, are Basic parts of a cent or
+two). The PSRAM ($4.27), the TMUX1574s ($1.60 each) and the RP2354A ($1.25) are most of it; the mic is $0.71. There are
+10 Extended part types (about $3 each in feeder fees, once per order): the RP2354A, the PSRAM, the mic, the crystal, L1,
+the TMUX1574, the 74LVC1G04, the card socket and the two FPC socket types. Every 0402 passive is a
 Basic part except 150 Ω (Preferred Extended). The 27 Ω USB resistors, the LED and the beads are 0603 (no Basic
 0402). `python3 ../tools/jlcpcb_tool/jlc_lookup.py --cost bom.csv 5` prices it from the live catalogue and flags
 short stock. Low stock to watch: J3's socket (C3446068) and the TMUX1574 (C2673120, 600; each board needs two).
