@@ -104,4 +104,4 @@ FMX builds on [m-card](https://github.com/jvitkauskas/m-card) (jvitkauskas) and 
 
 ---
 
-If this saved you some time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/bonzitechnology).
+If you find this project interesting, you can [support it on Ko-fi](https://ko-fi.com/bonzitechnology).
