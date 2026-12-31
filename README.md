@@ -101,3 +101,7 @@ run the RP2354 firmware on real hardware. The checklist is [`human_todo.md`](hum
 FMX builds on [m-card](https://github.com/jvitkauskas/m-card) (jvitkauskas) and [Optimist](https://github.com/w0ts/optimist)
 (w0ts). Its RP2354 corner is copied from Raspberry Pi's RP2350A minimal design. The board is GPL-3.0; see
 [`CREDITS.md`](CREDITS.md) for all sources and licences.
+
+---
+
+If this saved you some time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/bonzitechnology).
