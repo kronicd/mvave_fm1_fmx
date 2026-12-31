@@ -2,7 +2,7 @@
 
 # FMX
 
-### A coprocessor, 8 MB of RAM and a microphone, inside the M-VAVE FM-1
+### A coprocessor, 8 MB of RAM, a micro sd card, and a microphone, inside the M-VAVE FM-1
 
 ![Status: prototype, not yet built](https://img.shields.io/badge/status-prototype%2C_not_yet_built-orange)
 ![PCB: 4 layers](https://img.shields.io/badge/PCB-4_layers%2C_1.6_mm-blue)
