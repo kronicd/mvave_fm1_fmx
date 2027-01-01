@@ -4,8 +4,8 @@ The board sits between the M-VAVE FM-1's mainboard and its LCD, on the LCD's con
 design" on `main`. The earlier design, where the RP2354 pretended to be the SD card, is on the `pre-switching` branch.
 
 **Status:** the schematic is done and ERC-clean. The PCB is placed, hand-edited and routed, with the fixes from issues
-#1-#5. DRC on the saved board shows no errors and nothing unconnected, and `fab.sh`'s checks pass. The board is not
-ordered or built. Every value here is a first pass.
+#1-#5. DRC on the saved board shows no errors and nothing unconnected, and `fab.sh`'s checks pass. The first 5 boards
+were ordered from JLCPCB on 2027-01-01 and have not arrived or been tested. Every value here is a first pass.
 
 ## Overview
 

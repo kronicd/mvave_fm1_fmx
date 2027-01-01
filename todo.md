@@ -11,7 +11,7 @@ RP2354 as an SD card: core 1's timing, the DMA bus path, the SPI-target PIO) is 
   checked in JLCPCB's preview, except L1 (out of stock). KiCad look-overs are done (2026-12-27 and 2026-12-29, when USB
   D- was re-routed away from under L1). Bare-FM-1 measurements are done: J12-7 is stiff to 119 mA, and the neck and
   head fit. A 1:1 paper print fits in the case. U8 and U9 (TMUX1574) were out of stock on 2026-12-29, so recheck before
-  ordering. Not ordered.
+  ordering. **Ordered 2027-01-01** (5 boards, Economic assembly; fab files in commit `cb64d8b`). Not yet received.
 - **RP2354 firmware:** builds for the board and for a Pico 2. Host tests pass: the protocol engine against the FM-1's
   client and sample code, the PIO programs (in epio), the mic, the SD driver, storage and FatFs, the PSRAM setup, and
   the panel. `make -C firmware/addon/tests check` was re-run on 2026-12-30: all suites ran, none skipped. Nothing has
@@ -24,7 +24,8 @@ RP2354 as an SD card: core 1's timing, the DMA bus path, the SPI-target PIO) is 
 
 - [x] Route it, DRC clean, commit.
 - [x] Review the routed board (`human_todo.md`, section 1).
-- [ ] Check against a real FM-1, then order (`human_todo.md`, sections 2 and 3).
+- [x] Order (`human_todo.md`, section 3): placed 2027-01-01.
+- [ ] Check against the real boards (`human_todo.md`, section 2).
 - [ ] Optional: probe pads on the four host lines (J12-2 to -5), as m-accelerator's D0.2 has, for bring-up with a
       logic analyser.
 

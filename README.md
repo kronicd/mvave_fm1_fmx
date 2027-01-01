@@ -4,7 +4,7 @@
 
 ### A coprocessor, 8 MB of RAM, a micro sd card, and a microphone, inside the M-VAVE FM-1
 
-![Status: prototype, not yet built](https://img.shields.io/badge/status-prototype%2C_not_yet_built-orange)
+![Status: prototype, ordered](https://img.shields.io/badge/status-prototype%2C_ordered-orange)
 ![PCB: 4 layers](https://img.shields.io/badge/PCB-4_layers%2C_1.6_mm-blue)
 ![Assembly: JLCPCB PCBA ready](https://img.shields.io/badge/assembly-JLCPCB_PCBA_ready-blue)
 ![MCU: RP2354](https://img.shields.io/badge/MCU-RP2354-c51a4a)
@@ -77,8 +77,9 @@ Building and ordering are covered in [the hardware README](hardware/sd-mic-board
 ## Status
 
 > [!WARNING]
-> **Not built yet.** The board is designed, routed and simulated, but it hasn't been made or tested, and no firmware
-> has run on real hardware. Expect the first boards to need fixes. Don't order boards unless you accept that risk.
+> **Untested prototype.** The board is designed, routed and simulated, and the first 5 boards were ordered from JLCPCB on
+> 2027-01-01. None has been received or tested, and no firmware has run on real hardware. Expect the first boards to
+> need fixes. Don't order boards unless you accept that risk.
 
 The first boards will test the fit in the case, the power the FM-1 can supply, the USB tab, the card and the mic, and
 run the RP2354 firmware on real hardware. The checklist is [`human_todo.md`](human_todo.md); the full work list is

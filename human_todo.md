@@ -1,9 +1,10 @@
-# Before ordering the boards
+# Human to-do list
 
-Only the jobs that need a person: hands, eyes, a real FM-1 or your JLCPCB account. Do them in order. The full work
-list is [`todo.md`](todo.md).
+**Ordered on 2027-01-01** (5 boards, about $110 with assembly, extended-part fees and shipping). The jobs left are the
+ones that need the boards in hand. Section 1 is the pre-order work, kept as a record. The full work list is
+[`todo.md`](todo.md).
 
-## 1. Finish the board in KiCad
+## 1. Pre-order: the board in KiCad (done)
 
 The board is placed, hand-edited and routed. How it was routed, and how not to export for Freerouting, is in "Changing the PCB"
 section of [`hardware/sd-mic-board/README.md`](hardware/sd-mic-board/README.md).
@@ -121,7 +122,7 @@ Open:
       `NECK_W` and the outline stay unchanged, so `layout_pcb.py` needs no edit.
 - [ ] Boot timing: how long the FM-1 takes from power-on to its first SD access (the RP2354 needs 2-8 ms to answer).
 
-## 2. Check it against the real thing
+## 2. Check on the real boards (when they arrive)
 
 - [ ] **Power events.** `sim/power_events.sh` has the simulated numbers, based on an assumed FM-1 source impedance.
   - Scope C12 while the card writes on the FM-1's power alone. Simulated: 3.131 V at 100 mA, which is 4 mV **under**
@@ -168,44 +169,25 @@ Open:
       runs over the lower part of the board. Also confirm the widened neck (6 mm wider than Optimist's on the right,
       `NECK_W` in `layout_pcb.py`) clears the FM-1's parts on a real unit.
 
-## 3. Make the files and order
+## 3. The order (placed 2027-01-01)
 
-- [ ] **Check stock:** `python3 hardware/tools/jlcpcb_tool/jlc_lookup.py --cost hardware/sd-mic-board/bom.csv 5`. It
-      flags any part that is short for the run and any part Economic assembly can't place.
-- [ ] **L1** (Abracon AOTA-B201610S3R3-101-T, C42411119). Stock comes and goes: 1,362 on 2026-12-14, 4 and then 74 on
-      2026-12-15. Recheck at order time. Don't swap it for another inductor (Raspberry Pi's design guide). If it's
-      short, in order:
-      1. Pre-order it on its part page (minimum 31, $0.2849 each; a parts coupon may cover it). It goes into My Parts
-         Lib and must arrive before the board order, so allow a week or more.
-      2. Idle parts (other customers' surplus, see jlcpcb.com/help/article/instructions-for-reselling-idle-components):
-         `jlc_lookup.py --code C42411119` shows any listings.
-      3. Global Sourcing for L1 in the BOM step.
-      4. Leave L1 off the assembly and hand-solder it (Digi-Key / Mouser), polarity dot to the silkscreen.
-- [ ] **J3** (XUNPU FPC-0.5AS-10PWBH20, C3446068). Out of stock at JLCPCB on 2026-12-15 and 2026-12-17. Decided: no
-      substitute. Wait for restock, or pre-order on its part page (minimum 63, about $0.14 each, into My Parts Lib; no
-      extra fee, but it must arrive before the board order).
-- [ ] **U8, U9** (TMUX1574RSVR, C2673120). 0 in stock on 2026-12-29 (9, then 10, then 0 over the preceding days), no
-      idle listings. 5 boards need 10. Options, in order:
-      1. Pre-order on its part page (minimum 6, about $1.55 each, into My Parts Lib; allow a week or more). Buy at
-         least 10; 12 leaves a spare (about $19).
-      2. Wait for a restock and recheck at order time (`jlc_lookup.py --code C2673120`).
-      3. Don't hand-solder it (small leadless part, on every board) and don't swap it (that changes the schematic and
-         layout).
-- [ ] **Make the files:** `hardware/tools/fab.sh hardware/sd-mic-board`. It runs every check first, then writes the
-      Gerber zip, `bom.csv` and `cpl.csv` to `hardware/sd-mic-board/fab/`. Commit them. The pre-push hook
-      (`git config core.hooksPath .githooks`, once per clone) refuses a push whose fab files are stale.
-- [ ] **Order settings:** 4 layers, 1.6 mm, LeadFree HASL (not OSP, which forces Standard assembly), green,
-      **Economic** assembly, top side, 5 boards. If Economic is greyed out, change any setting and change it back.
-- [ ] **Check each part's rotation in the assembly preview.** Pay most attention to U3 (the RP2354), J1 (card socket),
-      J2 and J3 (FPC sockets) and U5 (the mic: pin 1 at the silkscreen's dot, the corner towards the bottom edge and
-      J1, so its port sits over the board's hole). `fab.sh` already rotates 12 parts for JLCPCB's footprints
-      (`jlc_cpl.json`, and `jlc_cpl_fix.json` by hand). Check that those landed right, above all:
-      - **L1:** white polarity dot at the 1V1 end, C11's side (Raspberry Pi's regulator depends on it).
-      - **D1:** cathode mark on the GND side.
-      - **U6** (the SRV05-4 ESD array on the tab): `jlc_cpl.py` couldn't check its pin names, so check pin 1 against
-        the silkscreen.
+Done:
 
-      D5, Q1 and Q5 were checked in the preview on 2026-12-17.
+- Stock checked with `jlc_lookup.py --cost`. L1 (3,948), J3 (2,965) and U8 / U9 (2,000) were all in stock on
+  2027-01-01, so no pre-orders were needed.
+- Files made with `hardware/tools/fab.sh hardware/sd-mic-board` and committed (`cb64d8b`): all checks passed, with
+  DRC at 0 errors and 13 expected warnings.
+- JLCPCB's BOM match agreed with `bom.csv`: 94 designators, 36 lines, the same LCSC number on every line, no warnings.
+  Estimated parts cost was $53.64 for 5 boards.
+- Settings: 4 layers, 1.6 mm, LeadFree HASL, Economic assembly, top side, 5 boards.
+- Every part's rotation checked in JLCPCB's assembly preview. Pin 1 matched KiCad on all ICs, transistors and sockets.
+  L1's dot is at the 1V1 end, D1's cathode is on GND, D5's cathode is on `TAB_VBUS_IN`, and U6's pin 1 is next to
+  `TAB_DP`. U5 (the mic) shows a checkerboard because LCSC has no 3D model for it. Its pads match JLCPCB's footprint
+  exactly, and pin 1 is the bottom-right pad.
+- Not fitted, as intended: J9 (header), J10 (jack) and C35 (spare bypass).
+
+To do:
+
 - [ ] **When the boards arrive:** put a 0.5 mm shim (plastic or Kapton) on the back of the USB tongue for a snug fit in
       a socket.
 - [ ] **On the first board:**
